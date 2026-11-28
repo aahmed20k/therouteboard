@@ -13,7 +13,7 @@ const DEFAULTS = {
     'Rival Kilo', 'Rival Lima', 'Rival Mike', 'Rival November', 'Rival Oscar'],
   // Any organisation whose name contains one of these is treated as a
   // competitor even when it is not on the list by name.
-  words: ['INFUSION', 'PHARMAC', 'HOME CARE', 'HOMECARE', 'SPECIALTY RX'],
+  words: [],
   // And these mark a hospital or health system.
   hospital_words: ['HOSPITAL', 'MEDICAL CENTER', 'HEALTH SYSTEM', 'REGIONAL MEDICAL',
     "CHILDREN'S", 'CHILDRENS', 'VAMC', 'CLINIC FOUNDATION'],

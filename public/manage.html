@@ -116,12 +116,12 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <a class="btn ghost" href="/api/export/visits.csv">Visits &amp; debriefs</a>
           <a class="btn ghost" href="/api/export/sites.csv">Sites</a>
-          <a class="btn ghost" href="/api/export/referrals.csv"><span data-t="Referrals">Referrals</span></a>
+          <a class="btn ghost" href="/api/export/referrals.csv"><span data-t="Referrals">Leads</span></a>
         </div>
 
         <h3 class="secgap" id="stagework">Where the <span data-t="offices">offices</span> stand</h3>
         <p class="sub">Every <span data-t="office">office</span> has a stage, from Unknown through to Repeat referrer,
-        and it moves on its own as visits, calls and <span data-t="referrals">referrals</span> come in. This works out
+        and it moves on its own as visits, calls and <span data-t="referrals">leads</span> come in. This works out
         where each one already is from the history the app has, so the dashboard is right
         on the first day rather than saying everything is Unknown. Look at the figures
         first; nothing changes until you press the second button.</p>
@@ -139,7 +139,7 @@
       <!-- ---------------------------------------------- product lines --- -->
       <div class="datasec" id="ds-therapy">
         <h3><span data-t="Products">Product lines</span></h3>
-        <p class="sub">What <span data-t="a_referral">a referral</span> on each line is worth, relative to the others.
+        <p class="sub">What <span data-t="a_referral">a lead</span> on each line is worth, relative to the others.
         1 is normal; 0 means you are not chasing that line.</p>
         <div class="card">
           <div id="therapyList"><p class="sub">Loading…</p></div>
@@ -293,6 +293,15 @@
           <p class="footnote" id="tzNote"></p>
         </div>
 
+        <h3 class="secgap">Healthcare mode</h3>
+        <p class="sub">For companies whose <span data-t="offices">offices</span> are clinics and whose
+          <span data-t="contacts">contacts</span> have NPIs. Turns on the check of addresses against the public
+          NPI registry, below. Notes refuse patient details either way.</p>
+        <div class="card">
+          <label class="cb"><input type="checkbox" id="hcOn">
+            <span>Our <span data-t="offices">offices</span> are clinics</span></label>
+        </div>
+
         <h3 class="secgap">Who to ring for help</h3>
         <p class="sub">Shown on the Help page, so somebody stuck knows who to call. Make it
           a number somebody answers.</p>
@@ -352,6 +361,7 @@
         Fix the address on the <span data-t="office">office</span>, then mark the report sorted.</p>
         <div id="flagList"></div>
 
+        <div id="npiSection" hidden>
         <h3 class="secgap">Addresses against the NPI registry</h3>
         <p class="sub">For US healthcare lists only: where your <span data-t="contacts">contacts</span> have NPIs, the
         public NPI registry (NPPES) holds the address each one filed. A list built from
@@ -366,6 +376,7 @@
           <p class="footnote" id="npiNote"></p>
         </div>
         <div id="npiDiffs"></div>
+        </div>
       </div>
 
       <!-- ----------------------------------------------- map provider --- -->
@@ -430,7 +441,7 @@
               </select>
             </div>
             <div class="alist" id="hList"><p class="sub" style="padding:12px">Loading…</p></div>
-            <p class="footnote">A visit or call that <span data-t="a_referral">a referral</span> is credited to cannot be
+            <p class="footnote">A visit or call that <span data-t="a_referral">a lead</span> is credited to cannot be
               archived — that record is the only evidence the driving and the phoning are
               working. Nor can a day a rep has already started.</p>
           </div>

@@ -87,7 +87,7 @@ Nothing about a particular business is built in. A manager sets it under
 | **Cheat sheets** | One per product line, shown to a rep at an office that buys that line. |
 | **Phone script** | What a caller says, question by question. |
 | **Competitors** | Who you are up against, by name and by words in a name, and the words that mark a hospital or health system. |
-| **Company & routing** | Company name, home base, time zone, what counts as a long day, who to ring for help, and how offices are grouped into clusters. |
+| **Company & routing** | Company name, home base, time zone, what counts as a long day, who to ring for help, how offices are grouped into clusters, and healthcare mode. |
 | **Points** (add-on) | What each kind of work earns, edited in the rules editor. |
 
 The words reach every screen through `/api/account.js`, which each page loads
@@ -172,7 +172,11 @@ npm run seed                  # synthetic list + the test accounts
 npm test                      # everything (about half an hour)
 ```
 
-The suites expect Postgres on `127.0.0.1:5433`. The browser suites need
+The suites expect Postgres on `127.0.0.1:5433`. The synthetic list is a list
+of clinicians, so `npm run seed` swaps the sample product lines for the
+clinician-flavoured set the suites are written against
+(`test/helpers/test-lines.js`); unit suites load the same set themselves.
+No ID in any fixture passes the NPI check digit, so none can be a real NPI. The browser suites need
 Playwright, which is deliberately not a declared dependency. Install it only
 where you run the tests:
 
@@ -196,6 +200,7 @@ once and paste the output in.
 004_defaults.sql   default settings and starter data (never overwrites edits)
 005_account_settings.sql   words, time zone, competitors, help contact, debrief
                    wording, import mapping; richer product lines
+006_healthcare_mode.sql    healthcare mode, off
 ```
 
 New changes go in new numbered files. `npm run migrate` applies what has not
@@ -230,7 +235,7 @@ src/
 public/          plain HTML, CSS and JS; Leaflet for maps
 scripts/         migrate, seed, import, add a user, generate push keys
 test/            unit, integration and browser suites; run-all.sh runs them
-data/            ZIP centroids and ZIP-to-county lookup (counties: OH, KY, IN only)
+data/            ZIP centroids and ZIP-to-county lookup (whole US; see data/README.md)
 ```
 
 See DEPLOY.md for hosting.

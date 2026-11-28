@@ -2,6 +2,8 @@
 // a spreadsheet with completely different column names. The whole point of the
 // alias matching is that a new export works without a code change, and that
 // claim was untested until now.
+// The clinician-flavoured lines these cases are written against.
+require('./helpers/test-lines').use();
 const XLSX = require('xlsx');
 const fs = require('fs');
 const os = require('os');

@@ -133,7 +133,7 @@ code=$(as manager POST /api/history/archive "{\"kind\":\"visit\",\"id\":$VISIT}"
 check "a visit a referral followed is refused" 409 "$code"
 assert "  and names the practice" "true" "$(node -e "
 const o=JSON.parse(require('fs').readFileSync('$J/out','utf8'));
-console.log(/referral from/.test(o.error))")"
+console.log(/lead from/.test(o.error))")"
 # Once the referral is gone, the visit is ordinary history again.
 $PSQL "delete from referrals where id=$REF" >/dev/null
 code=$(as manager POST /api/history/archive "{\"kind\":\"visit\",\"id\":$VISIT}")

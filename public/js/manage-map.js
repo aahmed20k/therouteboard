@@ -613,7 +613,7 @@ function keyHtml() {
     ${row(sw(CLUSTER_COLOUR.yellow), 'Amber', 'some visited')}
     ${row(sw(CLUSTER_COLOUR.red), 'Red', 'none visited')}
     <p class="keyhead">Pins — one ${T.office}</p>
-    ${row(sw(PIN.lead), 'Lead', 'a caller says they will see a rep')}
+    ${row(sw(PIN.lead), 'Prospect', 'a caller says they will see a rep')}
     ${row(sw(PIN.maybe), 'Maybe', 'a soft yes')}
     ${row(sw(PIN.due), 'Due', 'past its cadence')}
     ${row(sw(PIN.quiet), 'Quiet', 'nothing to do here today')}

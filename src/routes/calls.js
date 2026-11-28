@@ -527,7 +527,7 @@ router.post('/calls', requireAuth, requirePermission('calls:write'), wrap(async 
   // answer it, so it is recorded on the call and promoted to the site.
   const lead = b.lead == null || b.lead === '' ? null : String(b.lead);
   if (lead && !LEAD_STATES.includes(lead)) {
-    return res.status(400).json({ error: `"${lead}" is not a lead state.` });
+    return res.status(400).json({ error: `"${lead}" is not a prospect state.` });
   }
   // A practice that asked not to be called is not a lead, whatever was ticked.
   const effectiveLead = outcome === 'refused' ? 'dead' : lead;
@@ -1381,7 +1381,7 @@ router.post('/calls/assign/bulk', requireAuth, requirePermission('calls:assign')
 
 router.get('/calls/leads', requireAuth, requirePermission('calls:read:all'), wrap(async (req, res) => {
   const state = req.query.state ? String(req.query.state) : 'lead';
-  if (!LEAD_STATES.includes(state)) return res.status(400).json({ error: 'No such lead state.' });
+  if (!LEAD_STATES.includes(state)) return res.status(400).json({ error: 'No such prospect state.' });
   const rows = await db.many(
     `SELECT s.id, s.name, s.city, s.zone_id, z.name AS zone, s.tier, s.lead, s.lead_at,
             s.lead_note, s.referral_contact, s.best_window, s.visit_policy,
@@ -1427,7 +1427,7 @@ router.get('/calls/leads', requireAuth, requirePermission('calls:read:all'), wra
 // visit. Narrow on purpose: this endpoint changes nothing else about a site.
 router.patch('/sites/:id/lead', requireAuth, requirePermission('calls:assign'), wrap(async (req, res) => {
   const lead = String((req.body || {}).lead || '');
-  if (!LEAD_STATES.includes(lead)) return res.status(400).json({ error: 'No such lead state.' });
+  if (!LEAD_STATES.includes(lead)) return res.status(400).json({ error: 'No such prospect state.' });
   const { rowCount } = await db.query(
     `UPDATE sites SET lead = $2, lead_at = now(), lead_by = $3,
                       lead_note = COALESCE($4, lead_note), updated_at = now()

@@ -123,7 +123,7 @@ is('past engaged, a visit cannot move it and the rep is not asked why',
   d({ met_who: 'prescriber', met_name: 'Dr Patel' }, { stage: st.ENGAGED }).requireReason, false);
 is('and is told what would',
   d({ met_who: 'prescriber', met_name: 'Dr Patel' }, { stage: st.ENGAGED }).line,
-  'Stays at Engaged. Only a referral moves it on from here.');
+  'Stays at Engaged. Only a lead moves it on from here.');
 is('a visit never claims a referral stage on its own',
   d({ met_who: 'prescriber', met_name: 'Dr Patel', visit_type: 'lunch' },
     { stage: st.QUALIFIED, ...QUAL }).to, st.ENGAGED);
@@ -197,7 +197,7 @@ is('a parked practice does not lapse',
 is('90 days matches what the points add-on calls dormant', st.LAPSED_DAYS, 90);
 
 console.log('\n=== the goal, which the rep reads twice ===');
-is('unknown', st.goal(site()), 'Get a name and a role for whoever handles referrals.');
+is('unknown', st.goal(site()), 'Get a name and a role for whoever handles leads.');
 is('named, nothing asked yet',
   st.goal(site({ stage: st.CONTACT_NAMED })),
   'Ask whether they do it in-house, how far out they are booked, who they '
@@ -209,7 +209,7 @@ is('qualified, with a named coordinator and a lunch on the books',
 is('qualified with nobody named falls back to the role',
   st.goal(site({ stage: st.QUALIFIED })),
   'Hold a lunch or meeting with the decision-maker.');
-is('engaged', st.goal(site({ stage: st.ENGAGED })), 'Ask for the first referral.');
+is('engaged', st.goal(site({ stage: st.ENGAGED })), 'Ask for the first lead.');
 is('on hold says so, with the reason',
   st.goal(site({ stage: st.ENGAGED, stage_hold: 'not_a_fit',
     stage_hold_reason: 'They infuse everything themselves.' })),

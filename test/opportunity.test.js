@@ -5,6 +5,8 @@
 //
 //   node test/opportunity.test.js
 
+// The clinician-flavoured lines these cases are written against.
+require('./helpers/test-lines').use();
 const assert = require('assert');
 const s = require('../src/scoring');
 

@@ -190,7 +190,7 @@ const headSite = (p) => p.getAttribute('#dialer', 'data-site');
     const labels = (await page.locator('#detail .eyebrow').allTextContents()).join(' | ');
     yes('the form stops asking what we already know',
       !/Best time to drop in/.test(labels) && !/Do they see reps/.test(labels), labels.slice(0, 90));
-    yes('and still asks what we do not', /Who handles referrals/.test(labels));
+    yes('and still asks what we do not', /Who handles leads/.test(labels));
     yes('the outcome buttons go away while answering',
       !(await page.locator('.outcomes').isVisible()));
     await page.keyboard.press('Escape');

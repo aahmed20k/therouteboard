@@ -69,7 +69,7 @@ const GROUPS = {
     get label() { return `What calls and visits recorded about ${W().offices}`; },
     get detail() { return `Who to ask for, whether they see reps, best window, ${W().contact} days, `
       + `do-not-call flags, confirmed names and ${W().offices} taken off the call list `
-      + '— all back to unknown. The lead marks are separate, below.'; },
+      + '— all back to unknown. The prospect marks are separate, below.'; },
     count: `SELECT count(*) AS n FROM sites
              WHERE intel_verified_at IS NOT NULL OR referral_contact IS NOT NULL
                 OR best_window IS NOT NULL OR do_not_call OR name_verified

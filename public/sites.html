@@ -34,13 +34,13 @@
        say what they are set to as chips underneath. -->
   <div id="sv-list">
   <div class="searchbar">
-    <input id="q" type="search" placeholder="Search office, city, contact, NPI, or who they send to" data-t-placeholder="Search {office}, city, {contact}, NPI, or who they send to">
+    <input id="q" type="search" placeholder="Search office, city, contact, ID, or who they use now" data-t-placeholder="Search {office}, city, {contact}, ID, or who they use now">
     <button class="btn ghost" id="btnFilters" type="button">Filters<span id="fN"></span></button>
     <!-- A practice somebody heard about at a lunch has no way into the book
          otherwise: the list came out of a claims workbook, so it holds the
          practices that already bill through our lines and not the ones worth
          knocking on. Hidden unless you can edit practices. -->
-    <button class="btn blue" id="btnAddSite" type="button" hidden>Add <span data-t="a_office">an office</span></button>
+    <button class="btn blue" id="btnAddSite" type="button" hidden data-t-text="Add {a_office}">Add an office</button>
   </div>
   <div class="filterchips" id="filterChips"></div>
 

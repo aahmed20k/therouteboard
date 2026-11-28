@@ -125,7 +125,7 @@ const eqq = (m, got, want) =>
   const n = await rows.count();
   yes('the history merges all three tables', n === 4, `${n} rows`);
   const first = (await rows.nth(0).textContent()).replace(/\s+/g, ' ');
-  yes('newest first, and that is the referral', /Referral received/.test(first), first);
+  yes('newest first, and that is the referral', /Lead received/.test(first), first);
   yes('which says it was credited to the visit before it',
     /credited to the visit before it/.test(first));
   const all = (await page.locator('.phist').textContent()).replace(/\s+/g, ' ');

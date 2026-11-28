@@ -26,11 +26,10 @@
 
 const TARGET_SITES_PER_ZONE = 20;
 
-// Two tables, for Ohio, Kentucky and Indiana: ZIP -> "ST|County", and town ->
-// county for the towns a straddling ZIP needs correcting against. Built from
-// two public datasets cross-checked against each other; see
-// docs/design/CHANGES.md. There is no county column in the source spreadsheet,
-// and this has to work with no network, so a bundled table it is.
+// Two tables, for the whole US: ZIP -> "ST|County", and town -> county for the
+// towns a straddling ZIP needs correcting against. See data/README.md for
+// where they come from. A spreadsheet rarely has a county column, and this has
+// to work with no network, so a bundled table it is.
 let TABLE = { zip: {}, town: {} };
 try {
   /* eslint-disable-next-line global-require */

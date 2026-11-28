@@ -21,6 +21,7 @@
 // Runs after every import, over the practices that import touched.
 
 const db = require('./db');
+const lines = require('./lines');
 
 /**
  * @param {number[]} [siteIds]  only these practices; omit for all of them
@@ -33,6 +34,8 @@ async function rollup(siteIds) {
 
   // One statement. The alternative is a query per practice, which on a
   // statewide import is three thousand round trips to compute four numbers.
+  // Codes are slugs (letters and digits), so quoting one inline is safe.
+  const primary = String(lines.primary() || '').replace(/[^a-z0-9_]/gi, '');
   const r = await db.query(
     `WITH ids AS (
        ${only ? 'SELECT unnest($1::int[]) AS id' : 'SELECT id FROM sites'}
@@ -79,11 +82,11 @@ async function rollup(siteIds) {
        n_split     = CASE WHEN COALESCE(prov.n_ig, 0) > 0
                           THEN COALESCE(prov.split_ig, 0)
                           ELSE COALESCE(prov.split_all, 0) END,
-       -- A list with no therapy column still knows about IG, the way it always
-       -- did, or an older import would lose its only line.
+       -- A list with no product line column still knows about the primary
+       -- line, or an import like that would have no line at all.
        therapy_mix = COALESCE(mixjson.m,
-         CASE WHEN COALESCE(prov.n_ig, 0) > 0
-              THEN jsonb_build_object('ig', jsonb_build_object(
+         CASE WHEN COALESCE(prov.n_ig, 0) > 0 AND ${primary ? 'TRUE' : 'FALSE'}
+              THEN jsonb_build_object('${primary || 'none'}'::text, jsonb_build_object(
                      'providers', prov.n_ig,
                      'claims',    NULL,
                      'patients',  NULL,

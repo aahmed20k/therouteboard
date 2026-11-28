@@ -3759,7 +3759,7 @@ const SCREEN_NAME = {
   'GET /api/stages/summary': `Where the ${T.offices} stand`,
   'GET /api/stages/by-person': 'Stage advances, by person',
   'GET /js/stages.js': 'Page files — the stage rules',
-  'PATCH /api/sites/:id/lead': `Marking ${T.a_office} as a lead`,
+  'PATCH /api/sites/:id/lead': `Marking ${T.a_office} as a prospect`,
   'POST /api/sites/:id/contacts': `Adding a contact at ${T.a_office}`,
   'POST /api/sites/deactivate': `Retiring ${T.offices}`,
   'GET /api/zones': 'Zones',

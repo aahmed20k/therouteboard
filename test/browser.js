@@ -267,7 +267,7 @@ async function signIn(page, email) {
     // like it did nothing.
     const matchedOf = async () => {
       const txt = await page.locator('#sub').textContent();
-      const m = /(\d+)\s+of\s+(\d+)\s+sites/.exec(txt || '');
+      const m = /(\d+)\s+of\s+(\d+)\s+offices/.exec(txt || '');
       return m ? { matched: Number(m[1]), all: Number(m[2]) } : null;
     };
     const before = await matchedOf();
@@ -275,7 +275,7 @@ async function signIn(page, email) {
     // The filter refetches; wait for the figure to move rather than reading
     // the line it was already showing.
     await page.waitForFunction((was) => {
-      const m = /(\d+)\s+of\s+(\d+)\s+sites/.exec(
+      const m = /(\d+)\s+of\s+(\d+)\s+offices/.exec(
         (document.getElementById('sub') || {}).textContent || '');
       return m && Number(m[1]) !== was;
     }, before.matched, { timeout: 8000 }).catch(() => {});
@@ -1097,12 +1097,12 @@ async function signIn(page, email) {
           heads: document.querySelectorAll('.mapkey-body .keyhead').length,
           // Matched on the <b>, not on innerText: .kr is a flex container, so
           // its empty swatch span is blockified and innerText comes back with
-          // a leading newline. startsWith('Lead') silently never matched, and
+          // a leading newline. startsWith('Prospect') silently never matched, and
           // a fallback then read the first swatch on the page instead — the
           // test failed reporting a colour from a different row.
           lead: bg(rows.find((r) => {
             const b = r.querySelector('b');
-            return b && b.textContent.trim() === 'Lead';
+            return b && b.textContent.trim() === 'Prospect';
           }) || { querySelector: () => null }),
         };
       });

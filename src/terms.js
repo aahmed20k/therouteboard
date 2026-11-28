@@ -11,7 +11,7 @@
 const DEFAULTS = {
   office: { one: 'office', many: 'offices' },
   contact: { one: 'contact', many: 'contacts' },
-  referral: { one: 'referral', many: 'referrals' },
+  referral: { one: 'lead', many: 'leads' },
   product: { one: 'product line', many: 'product lines' },
 };
 const KEYS = Object.keys(DEFAULTS);

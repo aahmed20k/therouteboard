@@ -136,7 +136,7 @@ function holderBox(s) {
 // what src/stages.js exists to prevent.
 
 const STAGE_NAMES = ['Unknown', 'Contact named', 'Qualified',
-  'Engaged', `First ${T.referral}`, 'Repeat referrer'];
+  'Engaged', `First ${T.referral}`, `Repeat ${T.referrals}`];
 
 function stageBlock(s) {
   const n = Math.max(0, Math.min(5, Number(s.stage) || 0));

@@ -12,10 +12,10 @@ const ACCOUNT = window.RB_ACCOUNT || {};
 const T = Object.assign({
   office: 'office', offices: 'offices', Office: 'Office', Offices: 'Offices',
   contact: 'contact', contacts: 'contacts', Contact: 'Contact', Contacts: 'Contacts',
-  referral: 'referral', referrals: 'referrals', Referral: 'Referral', Referrals: 'Referrals',
+  referral: 'lead', referrals: 'leads', Referral: 'Lead', Referrals: 'Leads',
   product: 'product line', products: 'product lines', Product: 'Product line', Products: 'Product lines',
   a_office: 'an office', A_office: 'An office', a_contact: 'a contact', A_contact: 'A contact',
-  a_referral: 'a referral', A_referral: 'A referral', a_product: 'a product line', A_product: 'A product line',
+  a_referral: 'a lead', A_referral: 'A lead', a_product: 'a product line', A_product: 'A product line',
 }, ACCOUNT.words || {});
 const COMPANY = Object.assign({ name: 'Route Board', short: '' }, ACCOUNT.company || {});
 COMPANY.short = COMPANY.short || COMPANY.name;

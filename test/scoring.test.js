@@ -2,6 +2,8 @@
 //
 // This is the business logic the whole app hangs off, so it gets tested
 // directly rather than only through the API.
+// The clinician-flavoured lines these cases are written against.
+require('./helpers/test-lines').use();
 const s = require('../src/scoring');
 
 let pass = 0, fail = 0;

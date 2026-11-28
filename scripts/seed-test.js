@@ -95,6 +95,8 @@ async function run() {
   const cookie = (auth.headers.getSetCookie?.() || [])
     .map((c) => c.split(';')[0]).join('; ');
 
+  await testLines(cookie);
+
   const form = new FormData();
   form.append('preserve_manual', 'true');
   form.append('file', new Blob([fs.readFileSync(FIXTURE)]), path.basename(FIXTURE));
@@ -117,6 +119,43 @@ async function run() {
   );
   console.log(`ready: ${counts.sites} sites, ${counts.providers} prescribers, `
     + `${counts.users} accounts`);
+}
+
+// The suites are written against a clinician-flavoured set of product lines,
+// because the synthetic list is a list of clinicians. A fresh install has the
+// sample company's lines instead, so swap them here, through the app's own
+// endpoints so the running server picks the change up. Safe to run twice.
+async function testLines(cookie) {
+  const T = require('../test/helpers/test-lines');
+  const call = async (method, url, body) => {
+    const r = await fetch(`${BASE}${url}`, {
+      method, headers: { cookie, 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: r.status, data: await r.json().catch(() => ({})) };
+  };
+  const have = (await call('GET', '/api/therapies')).data || [];
+  const want = new Set(T.LINES.map((l) => l.code));
+  for (const l of have) {
+    if (!want.has(l.code)) await call('DELETE', `/api/therapies/${encodeURIComponent(l.code)}`);
+  }
+  const codes = new Set(have.map((l) => l.code));
+  for (const l of T.LINES) {
+    const body = { code: l.code, name: l.name, label: l.label, abbr: l.abbr,
+      aliases: l.aliases, markers: l.markers, sort_order: l.sort_order, active: true };
+    if (codes.has(l.code)) await call('PUT', `/api/therapies/${l.code}`, body);
+    else await call('POST', '/api/therapies', body);
+  }
+  const acct = (await call('GET', '/api/account')).data || {};
+  await call('PUT', '/api/account/competitors', { ...(acct.competitors || {}), ...T.COMPETITORS });
+  // The talk track's product sections, tagged for these lines.
+  const track = (await call('GET', '/api/talk-track')).data;
+  if (Array.isArray(track)) {
+    const retag = { print: 'ig', furniture: 'abx', breakroom: 'tpn', cleaning: 'antiinf', safety: 'asthma' };
+    const next = track.map((s) => (s && retag[s.therapy] ? { ...s, therapy: retag[s.therapy] } : s));
+    await call('PUT', '/api/talk-track', next);
+  }
+  console.log(`product lines: ${T.LINES.length} test lines in place`);
 }
 
 run()

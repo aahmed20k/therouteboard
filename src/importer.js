@@ -36,7 +36,8 @@ const FIELD_ALIASES = {
   state: ['state', 'st', 'practicestate'],
   zip: ['zipcode', 'zip', 'postalcode', 'zip5', 'practicezip'],
   phone: ['phone', 'phonenumber', 'telephone', 'officephone', 'practicephone'],
-  specialty: ['speciality', 'specialty', 'primaryspecialty', 'taxonomy'],
+  specialty: ['speciality', 'specialty', 'primaryspecialty', 'taxonomy', 'industry', 'sector',
+    'businesstype'],
   subspecialty: ['subspeciality', 'subspecialty', 'secondaryspecialty'],
   credential: ['cred', 'credential', 'credentials', 'degree', 'title'],
   account: ['account', 'accountname', 'practicename', 'groupname', 'organization', 'group',
@@ -64,7 +65,8 @@ const FIELD_ALIASES = {
   // bare names are what the header row actually says.
   claims: ['totalall', 'claimcountstotalall', 'claimcountall', 'claimcounttotal', 'volume',
     'potential', 'annualvolume',
-    'claims', 'claimcount', 'claims2025', 'totalclaims', 'numberofclaims',
+    'claims', 'claimcount', 'claims2025', 'totalclaims', 'numberofclaims', 'monthlyspend', 'spend',
+    'annualspend',
     'orders', 'prescriptions', 'rxcount',
     'claimcountmedicareffs', 'claimcountmedicare'],
   patients: ['totalallpayers', 'patientcountstotalallpayers', 'patientcounttotalallpayers',
@@ -615,10 +617,11 @@ async function parseWorkbook(filePath, originalName = '', opts = {}) {
         if (t.sendShare !== null && t.sendShare < 1) m.split += 1;
       }
     }
-    // A single mixed list with no therapy column still knows about IG, the way
-    // it always did — otherwise an existing import would lose its only line.
-    if (!Object.keys(therapyMix).length && igProviders.length) {
-      therapyMix.ig = {
+    // A list with no product line column still knows about the primary line
+    // (the first active one), guessed from specialty — otherwise such an
+    // import would have no line at all.
+    if (!Object.keys(therapyMix).length && igProviders.length && lines.primary()) {
+      therapyMix[lines.primary()] = {
         providers: igProviders.length, claims: null, patients: null, split: nSplit,
       };
     }

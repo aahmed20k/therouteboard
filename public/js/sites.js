@@ -158,7 +158,7 @@ async function reload(reset, { keep = false } = {}) {
   const t = r.totals || {};
   const byLine = (t.by_therapy || []).map((x) => `${x.providers} ${x.label}`).join(' · ');
   setText(document.getElementById('sub'), [
-    `${r.count} of ${r.total} sites`,
+    `${r.count} of ${countOf(r.total, 'office')}`,
     byLine || `no ${T.contacts} on the lines you serve`,
     `${t.providers} ${T.contacts} in all`,
     `${t.with_splitters} with splitters`,
@@ -174,7 +174,7 @@ async function reload(reset, { keep = false } = {}) {
 // applied that no control on this screen shows, which without a line saying
 // so reads as a list that has lost most of its practices.
 const STAGE_WORDS = ['Unknown', 'Contact named', 'Qualified',
-  'Engaged', `First ${T.referral}`, 'Repeat referrer'];
+  'Engaged', `First ${T.referral}`, `Repeat ${T.referrals}`];
 
 function showStageNote() {
   const existing = document.getElementById('stageNote');

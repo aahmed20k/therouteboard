@@ -129,7 +129,7 @@ async function signIn(browser, email) {
   await page.click('[data-out="reached"]');
   await page.waitForSelector('#detail .eyebrow', { timeout: 10000 });
   const labels = (await page.locator('#detail .eyebrow').allTextContents()).join(' | ');
-  yes('the form still asks what we do not know', /Who handles referrals/.test(labels),
+  yes('the form still asks what we do not know', /Who handles leads/.test(labels),
     labels.slice(0, 80));
   yes('and whether they see reps', /Do they see reps/.test(labels));
 
@@ -180,7 +180,7 @@ async function signIn(browser, email) {
     await page.click('[data-out="reached"]');
     await page.waitForSelector('#detail .eyebrow', { timeout: 10000 });
     const l2 = (await page.locator('#detail .eyebrow').allTextContents()).join(' | ');
-    yes('with the same form, asking the same gaps', /Who handles referrals/.test(l2));
+    yes('with the same form, asking the same gaps', /Who handles leads/.test(l2));
     // Left unlogged on purpose: the counts below are about one inbound call
     // and one outbound one, and a second log here would blur them.
     await page.keyboard.press('Escape');

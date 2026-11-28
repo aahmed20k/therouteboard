@@ -24,7 +24,7 @@
   const WORD_ROWS = [
     ['office', 'The places reps visit', 'office', 'offices'],
     ['contact', 'The people on your list', 'contact', 'contacts'],
-    ['referral', 'What you hope they send you', 'referral', 'referrals'],
+    ['referral', 'What you hope they send you', 'lead', 'leads'],
     ['product', 'What you sell, by line', 'product line', 'product lines'],
   ];
 
@@ -185,6 +185,8 @@
         $('routeLongDay').value = routing.long_day_miles || 120;
       } catch (e) { /* the field stays empty */ }
     }
+    if ($('hcOn')) $('hcOn').checked = !!ACC.healthcare;
+    if ($('npiSection')) $('npiSection').hidden = !ACC.healthcare;
     if ($('supName')) {
       const s = ACC.support || {};
       $('supName').value = s.name || '';
@@ -334,6 +336,14 @@
   });
   document.addEventListener('change', (e) => {
     const t = e.target;
+    if (t && t.id === 'hcOn') {
+      api.put('/api/account/healthcare', { on: t.checked }).then(() => {
+        ACC.healthcare = t.checked;
+        if ($('npiSection')) $('npiSection').hidden = !t.checked;
+        toast(t.checked ? 'Healthcare mode on' : 'Healthcare mode off');
+      }).catch((err) => { t.checked = !t.checked; toast(err.message); });
+      return;
+    }
     if (t && t.dataset && t.dataset.x === 'type') {
       const box = t.closest('[data-xi]').querySelector('[data-x="options"]').closest('label');
       box.hidden = t.value !== 'choice';

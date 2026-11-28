@@ -39,7 +39,7 @@ const REPEAT_REFERRER = 5;
 // business that takes orders. Set from window.RB_ACCOUNT in the browser and
 // by src/account.js on the server; defaults to the plain words.
 let WORDS = {
-  referral: 'referral', referrals: 'referrals', Referral: 'Referral', a_referral: 'a referral',
+  referral: 'lead', referrals: 'leads', Referral: 'Lead', a_referral: 'a lead',
 };
 function setWords(w) {
   if (w && typeof w === 'object') WORDS = Object.assign({}, WORDS, w);
@@ -87,7 +87,7 @@ const STAGES = [
   {
     n: REPEAT_REFERRER,
     key: 'repeat_referrer',
-    get label() { return `Repeat ${WORDS.referral}s`; },
+    get label() { return `Repeat ${WORDS.referrals}`; },
     short: 'Repeat',
     blurb: 'Two or more in the last six months.',
   },

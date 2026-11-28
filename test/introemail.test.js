@@ -7,6 +7,8 @@
 // states something untrue about somebody's own business, and one that goes
 // out with an answer nobody has given yet still in it.
 
+// The clinician-flavoured lines these cases are written against.
+require('./helpers/test-lines').use();
 const email = require('../src/introemail');
 
 let pass = 0, fail = 0;

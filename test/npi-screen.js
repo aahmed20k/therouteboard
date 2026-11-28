@@ -191,6 +191,8 @@ async function signIn(email) {
   await page.fill('#pw', PW);
   await page.click('#go');
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 });
+  // The registry check is a healthcare-mode feature; switch it on for this.
+  await page.request.put(`${BASE}/api/account/healthcare`, { data: { on: true } });
   await page.goto(`${BASE}/manage?view=data`, { waitUntil: 'networkidle' });
   // The Data pane is six sections behind one row of labels, and only the
   // chosen one is in the page. This card lives under Settings.

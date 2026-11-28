@@ -12,7 +12,7 @@ const orgs = require('./orgs');
 const lines = require('./lines');
 const debriefwords = require('./debriefwords');
 
-const KEYS = ['labels', 'timezone', 'competitors', 'base', 'support', 'debrief'];
+const KEYS = ['labels', 'timezone', 'competitors', 'base', 'support', 'debrief', 'healthcare'];
 
 let loaded = null;
 
@@ -35,6 +35,7 @@ async function load() {
     debrief: by.debrief || {},
     competitors: by.competitors || orgs.DEFAULTS,
     timezone: (by.timezone && by.timezone.zone) || null,
+    healthcare: !!(by.healthcare && by.healthcare.on),
   };
   return loaded;
 }
@@ -74,6 +75,7 @@ function view(signedIn) {
     },
     debrief: debriefwords.merge(l.debrief),
     timezone: zone.get(),
+    healthcare: !!l.healthcare,
   };
 }
 

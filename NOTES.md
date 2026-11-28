@@ -53,6 +53,23 @@ billing are out of scope until decided.
   re-run green (two isolation checks tripped on the baseline header naming the
   add-ons, one assertion on the old base latitude, and the people-change bug).
 
+## Owner's answers (28 Nov)
+
+1. Replace `main` in this copy with `generic` (force-push). Only this copy;
+   the original app's repo is untouched.
+2. Default win word is "lead"; the old "lead" (marked worth a visit) is shown
+   as "prospect". Internal names (`sites.lead`, `/api/leads`) are unchanged.
+3. Healthcare mode switch, off by default; it shows the NPI registry check.
+4. Sample company is non-medical: a business-supplies firm with five lines.
+   The test suites keep a clinician-flavoured set of lines, loaded by
+   `npm run seed` and `test/helpers/test-lines.js`.
+5. Nationwide ZIP-to-county table, built by `scripts/build-zip-county.js`
+   from the GeoNames US file (CC BY 4.0, credited in data/README.md). The
+   original Ohio/Kentucky/Indiana rows are kept exactly.
+6. Internal column names left as they are.
+7. Separate installs per customer first; multi-company later.
+8. Push as I go (branches; `main` only with approval, as in 1).
+
 ## Stage 2 decisions
 
 - **Where settings live.** One account per install (no multi-company yet).
@@ -61,9 +78,8 @@ billing are out of scope until decided.
   and after every save into small pure registries (`terms.js`, `lines.js`,
   `orgs.js`, `zone.js`), so pure modules and the importer read them without a
   database. Every page loads `/api/account.js` before its own scripts.
-- **Labels.** Defaults: office / contact / referral / product line. "Referral"
-  stays the default conversion word because "lead" already means something in
-  this app (an office marked worth a visit). Editable under Manage → Data →
+- **Labels.** Defaults: office / contact / lead / product line (see the
+  owner's answers above for "lead".) Editable under Manage → Data →
   Words & debrief. Screen text and server messages were rewritten to use them
   (a script over every string literal, then reviewed); articles ("an office")
   are their own words so a change of word does not leave "a office".
@@ -100,9 +116,8 @@ billing are out of scope until decided.
 
 ## Stage 2 skipped / not done
 
-- The NPI registry check is still there (Manage → Data → Company & routing).
-  It is now described as "US healthcare lists only"; it is harmless when IDs
-  are not NPIs, but it is still a healthcare feature.
+- The NPI registry check is behind healthcare mode, off by default. Its API
+  routes still answer when the mode is off; only the screen is hidden.
 - The qualifying questions' stored columns are still called
   `qual_chair_wait`, `qual_in_house_drugs` and so on; only their wording moved.
 - A few counts are pluralised with a trailing "s" rather than the account's
@@ -111,8 +126,6 @@ billing are out of scope until decided.
 
 ## Open / skipped
 
-- `data/zip-county.json` only covers Ohio, Kentucky and Indiana, so zones
-  (counties) only work there. ZIP centroids cover the whole US. Not fixed.
 - Internal column names still say `n_ig` / `is_ig_relevant` (meaning "on the
   primary product line"). Renaming them is risky for little gain; not done.
 - Comments throughout still say "the pharmacy", "prescriber" and so on. They

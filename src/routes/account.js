@@ -8,6 +8,7 @@
 //   PUT  /api/account/competitors   { names: [], words: [], hospital_words: [] }
 //   PUT  /api/account/support       { name, role, tel }
 //   PUT  /api/account/debrief       { questions: {}, options: {}, extra: [] }
+//   PUT  /api/account/healthcare    { on: true | false }
 //   POST /api/therapies             add a product line
 //   PUT  /api/therapies/:code       edit one
 //   DELETE /api/therapies/:code     remove one (switched off if anything uses it)
@@ -95,6 +96,13 @@ router.put('/account/debrief', ...manage, wrap(async (req, res) => {
   if (r.error) return res.status(400).json({ error: r.error });
   await account.save('debrief', r.value);
   res.json({ ok: true, debrief: r.value });
+}));
+
+// Healthcare mode shows the parts that only mean something for clinics.
+router.put('/account/healthcare', ...manage, wrap(async (req, res) => {
+  const on = !!(req.body && req.body.on);
+  await account.save('healthcare', { on });
+  res.json({ ok: true, on });
 }));
 
 // ------------------------------------------------------------ product lines --

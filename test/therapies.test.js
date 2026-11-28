@@ -4,6 +4,8 @@
 // volume must survive the import with that volume attached. Before this, the
 // only therapy signal was one IG flag, so such a site arrived looking empty.
 
+// The clinician-flavoured lines these cases are written against.
+require('./helpers/test-lines').use();
 const os = require('os');
 const path = require('path');
 const { parseWorkbook } = require('../src/importer');

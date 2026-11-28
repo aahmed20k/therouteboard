@@ -30,7 +30,8 @@ console.log('=== which county a ZIP is in ===');
   eq('Mason is Warren', countyOf('45040'), 'Warren');
   eq('a Kentucky ZIP works too', countyOf('41011'), 'Kenton');
   eq('and an Indiana one', countyOf('47025'), 'Dearborn');
-  eq('a ZIP outside the table is unknown', countyOf('90210'), null);
+  eq('a ZIP outside the table is unknown', countyOf('96910'), null);
+  eq('and the rest of the country is covered', countyOf('90210'), 'Los Angeles');
   eq('so is nonsense', countyOf('abc'), null);
   eq('and nothing at all', countyOf(null), null);
 
@@ -156,13 +157,13 @@ console.log('\n=== outside the states the table covers ===');
   // A list from California gets no counties. It must still zone, by the old
   // city-based naming, rather than coming back unzoned.
   const zi = info([
-    ['90210', 34.09, -118.41, 'Beverly Hills', 10],
-    ['94105', 37.79, -122.39, 'San Francisco', 10],
+    ['96910', 13.48, 144.75, 'Hagatna', 10],
+    ['96950', 15.18, 145.75, 'Saipan', 10],
   ]);
   const m = assignZones(zi);
   const z = sizes(m, zi);
   eq('still two zones', z.size, 2);
-  yes('named for their cities', [...z.keys()].sort().join('|') === 'Beverly Hills|San Francisco');
+  yes('named for their cities', [...z.keys()].sort().join('|') === 'Hagatna|Saipan');
   yes('and nothing claims a county', ![...z.keys()].some((n) => / Co\b/.test(n)));
 }
 
@@ -171,14 +172,14 @@ console.log('\n=== a mixed list ===');
   // Half covered, half not. Both halves have to work, and nothing may be lost.
   const zi = info([
     ['45202', 39.107, -84.502, 'Cincinnati', 10],
-    ['90210', 34.09, -118.41, 'Beverly Hills', 10],
+    ['96910', 13.48, 144.75, 'Hagatna', 10],
   ]);
   const m = assignZones(zi);
   const z = sizes(m, zi);
   eq('two zones', z.size, 2);
   eq('every practice is in one', [...z.values()].reduce((a, b) => a + b, 0), 20);
   eq('the Ohio one by county', m.get('45202'), 'Hamilton Co');
-  eq('the other by city', m.get('90210'), 'Beverly Hills');
+  eq('the other by city', m.get('96910'), 'Hagatna');
 }
 
 console.log('\n=== the same list always zones the same way ===');
