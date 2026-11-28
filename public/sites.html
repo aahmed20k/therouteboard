@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171B">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Route">
+<title>Sites — Route Board 2.0</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body>
+<header class="top"><div class="wrap wrap-wide"></div></header>
+<main class="wrap wrap-wide">
+  <h2 class="sec">Referral sites</h2>
+  <p class="sub" id="sub">Loading…</p>
+
+  <!-- Two ways to look at the same book: one practice at a time, or by the
+       patch of map they sit in. The clusters view is where their order of
+       importance is set, which is a judgement nothing in the data can make
+       — the map's green-to-red says how much of a cluster has been visited,
+       not whether it is worth visiting. -->
+  <nav class="tabs" id="sitesView" aria-label="How to look at it">
+    <button type="button" data-sview="list" aria-current="page">Practices</button>
+    <button type="button" data-sview="clusters">Clusters</button>
+  </nav>
+
+  <!-- Search first, then one button for everything else.
+
+       Six stacked dropdowns filled the whole first screen of a phone before a
+       single practice appeared, and five of the six were usually empty. The
+       search box is what people actually use; the rest open in a sheet and
+       say what they are set to as chips underneath. -->
+  <div id="sv-list">
+  <div class="searchbar">
+    <input id="q" type="search" placeholder="Search practice, city, prescriber, NPI, or who they send to">
+    <button class="btn ghost" id="btnFilters" type="button">Filters<span id="fN"></span></button>
+    <!-- A practice somebody heard about at a lunch has no way into the book
+         otherwise: the list came out of a claims workbook, so it holds the
+         practices that already bill through our lines and not the ones worth
+         knocking on. Hidden unless you can edit practices. -->
+    <button class="btn blue" id="btnAddSite" type="button" hidden>Add a practice</button>
+  </div>
+  <div class="filterchips" id="filterChips"></div>
+
+  <div id="filterSlot">
+  <div class="filters" id="filterPanel">
+    <select id="fZone"></select>
+    <!-- A zone is a county; a cluster is the handful of practices you would
+         park once for. Filtering by one is how you check a patch of the map
+         rather than a region of it. Filled from /api/clusters. -->
+    <select id="fCluster"><option value="">All clusters</option></select>
+    <!-- The town, which is a different question from the cluster. A cluster is
+         the handful you would park once for; a town is everywhere in it. The
+         cluster dropdown was being used as a town filter it was never shaped
+         for. Filled from the facets on /api/sites. -->
+    <select id="fCity"><option value="">All towns</option></select>
+    <!-- Which half of the book has been worked at all. Not "due" and not
+         "assigned" — been through the door, ever. -->
+    <select id="fVisited">
+      <option value="">Visited or not</option>
+      <option value="yes">Visited at least once</option>
+      <option value="no">Never visited</option>
+    </select>
+    <select id="fSpec"></select>
+    <select id="fTherapy"><option value="">Any therapy</option></select>
+    <select id="fOpp">
+      <option value="">Any opportunity</option>
+      <option value="win">Has splitters (winnable)</option>
+      <option value="rival">Sends to a national rival</option>
+      <option value="hospital">Sends to a hospital site</option>
+      <option value="practice">In-office / buy-and-bill</option>
+      <option value="locked">Locked — no splitters</option>
+      <option value="relevant">On a line we serve</option>
+      <option value="due">Due a visit</option>
+    </select>
+    <select id="fTier"><option value="">All tiers</option>
+      <option value="A">Tier A</option><option value="B">Tier B</option><option value="C">Tier C</option></select>
+    <select id="fSort">
+      <option value="score">Sort: priority</option>
+      <option value="win">Sort: most winnable</option>
+      <option value="size">Sort: most prescribers we can serve</option>
+      <option value="stale">Sort: longest since visit</option>
+      <option value="name">Sort: name</option>
+    </select>
+  </div>
+  </div>
+  <div class="alist" id="list"></div>
+  </div><!-- /#sv-list -->
+
+  <!-- Which patches matter, in order, set by hand. Drag to reorder; the
+       swatch beside each is the colour its ring takes on the map. Leaving a
+       cluster out is how you say it is not ranked, and most will be: ranking
+       all of them to get a colour would be a chore and everything after the
+       first handful would be guesswork. -->
+  <div id="sv-clusters" hidden>
+    <p class="sub" id="clRankSub">Loading…</p>
+    <div class="card" style="margin-top:var(--s3)">
+      <p class="meta" style="margin:0">
+        Press ↑ or ↓ on a cluster to move it, or drag it. The ring colour on the map runs green at
+        the top of this list to red at the bottom; clusters you leave
+        unranked draw grey. Nothing is saved until you press Save the order.
+      </p>
+      <div class="card-actions" style="margin-top:var(--s3)">
+        <button class="btn blue rw" type="button" id="clSave" disabled>Save the order</button>
+        <button class="btn ghost rw" type="button" id="clReset" disabled>Undo my changes</button>
+      </div>
+    </div>
+    <ol class="ranklist" id="clRanked"></ol>
+    <h3 class="sec" style="margin-top:var(--s5)">Not ranked</h3>
+    <p class="sub">Press ↑ on one to add it to the bottom of the order, or drag it up.</p>
+    <ul class="ranklist unranked" id="clRest"></ul>
+  </div>
+</main>
+
+<script src="/static/js/common.js"></script>
+<script src="/static/js/site-sheet.js"></script>
+<script src="/static/js/sites.js"></script>
+</body></html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171B">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Route">
+<title>My route — Route Board 2.0</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body>
+<header class="top"><div class="wrap"></div></header>
+<main class="wrap">
+  <!-- What this person owes somebody else, above their own work. A promise
+       made on the phone, a revisit date written at a door and a referral to
+       chase are the same kind of thing; they used to live only on the screen
+       that created them. Filled by mountFollowups in common.js. -->
+  <div id="myFollowups" hidden></div>
+  <!-- An empty place for an optional feature to put something. Renders
+       nothing at all unless an add-on has registered into it; see
+       RB.ext in public/js/common.js. -->
+  <div id="ext-route-header" hidden></div>
+  <div class="row-between" style="margin-bottom:14px">
+    <div>
+      <h2 class="sec">Today's route</h2>
+      <p class="sub" id="planSub" style="margin:0">Loading…</p>
+    </div>
+    <div style="display:flex;gap:7px">
+      <button class="btn ghost sm" id="btnRebuild" hidden>Rebuild today's route</button>
+    </div>
+  </div>
+  <div id="body"></div>
+</main>
+
+<script src="/static/js/common.js"></script>
+<!-- The stage rules, the same file the server runs. See the route in
+     src/server.js for why it is served from src/ rather than copied. -->
+<script src="/js/stages.js"></script>
+<script src="/static/js/route.js"></script>
+</body></html>

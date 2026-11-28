@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171B">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Route">
+<title>Manage — Route Board 2.0</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body>
+<header class="top"><div class="wrap wrap-wide"></div></header>
+<main class="wrap wrap-wide">
+  <nav class="tabs" style="border-top:0;margin-bottom:18px">
+    <button data-view="people" aria-current="true">People</button>
+    <button data-view="data">Data</button>
+    <button data-view="health">Health</button>
+  <!-- An empty place for an optional feature to put something. Renders
+       nothing at all unless an add-on has registered into it; see
+       RB.ext in public/js/common.js. -->
+    <span id="ext-manage-tabs" hidden></span>
+  </nav>
+
+<section class="view on" id="v-people">
+    <div class="row-between">
+      <div><h2 class="sec">People</h2>
+        <p class="sub">Invite-only. Nobody can sign themselves up.</p></div>
+      <button class="btn blue" id="btnInvite">Invite someone</button>
+    </div>
+    <div id="userList"></div>
+
+    <!-- People who have been taken off the app. Not deleted — the work they
+         did still carries their name — just off every list until somebody
+         puts them back. Folded shut, because on most days it is empty and
+         nobody needs to read it. -->
+    <details class="foldout" id="goneBox" hidden>
+      <summary>Removed people <span class="chip" id="goneN"></span></summary>
+      <div id="goneList"></div>
+    </details>
+  </section>
+
+<!-- Data was one column 8,900px long on a desk and 11,300px on a phone:
+     twelve unrelated jobs — importing a spreadsheet, weighting therapy lines,
+     where the pharmacy is, and the button that deletes everything — in one
+     scroll, in the order they happened to be built.
+
+     Six groups now, a list down the side on a desk and a row of pills on a
+     phone, with everything that cannot be undone kept apart at the end. -->
+<section class="view" id="v-data">
+    <div class="datalayout">
+      <nav class="datanav" id="dataNav" aria-label="Settings sections">
+        <button data-data="import" aria-current="true">Provider list</button>
+        <button data-data="therapy">Therapy lines</button>
+        <button data-data="cheats">Cheat sheets</button>
+        <button data-data="talk">Phone script</button>
+        <button data-data="settings">Settings</button>
+        <button data-data="map">Map provider</button>
+        <button data-data="danger">Danger zone</button>
+      </nav>
+
+      <div class="datapanes">
+
+      <!-- ---------------------------------------------- provider list --- -->
+      <div class="datasec on" id="ds-import">
+        <h3>Provider list</h3>
+        <p class="sub">You see what would change before anything is written.</p>
+        <div class="card">
+          <form id="impForm">
+            <label class="f"><span class="eyebrow">Spreadsheet (.xlsx or .csv)</span>
+              <input type="file" id="impFile" accept=".xlsx,.xlsm,.csv,.tsv" required></label>
+            <label class="cb"><input type="checkbox" id="impPreserve" checked>
+              <span>Keep my hand edits — tier, cadence, visit window, confirmed names and
+              corrected coordinates survive the import</span></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn ghost" type="submit">Check the file</button>
+              <button class="btn blue" type="button" id="impCommit" disabled>Import</button>
+            </div>
+          </form>
+        </div>
+        <div id="impResult"></div>
+
+        <h3 class="secgap">Import history</h3>
+        <div id="impHistory"></div>
+
+        <h3 class="secgap">No longer in the file</h3>
+        <p class="sub">An import never removes anything, so these stay routable until you
+        retire them. Most are simply out of scope for your last pull.</p>
+        <div class="card">
+          <div class="filters">
+            <label class="f" style="margin:0">
+              <span class="eyebrow">Not seen in an import for</span>
+              <select id="stDays">
+                <option value="90">90 days</option>
+                <option value="180" selected>180 days</option>
+                <option value="365">a year</option>
+              </select></label>
+            <span class="sub" id="stSummary" style="align-self:end;padding-bottom:9px"></span>
+          </div>
+          <div class="alist" id="stList"><p class="sub" style="padding:12px">Loading…</p></div>
+          <div class="asg-go">
+            <span class="sub" id="stCount">Nothing picked</span>
+            <button class="btn danger" id="stRetire" disabled>Retire these</button>
+          </div>
+          <p class="footnote">Retiring takes a practice out of the routes, the call queue
+            and the scoring. It deletes nothing — every visit, call and note stays, and you
+            can bring it back from its page at any time.</p>
+        </div>
+
+        <h3 class="secgap">Export</h3>
+        <p class="sub">Plain CSV, opens in Excel or Sheets.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn ghost" href="/api/export/visits.csv">Visits &amp; debriefs</a>
+          <a class="btn ghost" href="/api/export/sites.csv">Sites</a>
+          <a class="btn ghost" href="/api/export/referrals.csv">Referrals</a>
+        </div>
+      </div>
+
+      <!-- ---------------------------------------------- therapy lines --- -->
+        <h3 class="secgap" id="stagework">Where the practices stand</h3>
+        <p class="sub">Every practice has a stage, from Unknown through to Repeat referrer,
+        and it moves on its own as visits, calls and referrals come in. This works out
+        where each one already is from the history the app has, so the dashboard is right
+        on the first day rather than saying everything is Unknown. Look at the figures
+        first; nothing changes until you press the second button.</p>
+        <div class="card">
+          <p id="bfState" class="sub">Checking…</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn" type="button" id="btnBfPreview">Show me the figures</button>
+            <button class="btn blue" type="button" id="btnBfApply" hidden>Set the stages</button>
+          </div>
+          <div id="bfPreview"></div>
+          <p class="footnote" id="bfNote"></p>
+        </div>
+
+      <div class="datasec" id="ds-therapy">
+        <h3>Therapy lines</h3>
+        <p class="sub">What a referral on each line is worth, relative to the others.
+        1 is normal; 0 means you are not chasing that line.</p>
+        <div class="card">
+          <div id="therapyList"><p class="sub">Loading…</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn blue" type="button" id="btnSaveWeights">Save priorities</button>
+            <button class="btn ghost" type="button" id="btnResetWeights">Back to equal</button>
+          </div>
+          <p class="footnote">Scores and every route built from now on use these. Routes already
+          assigned keep the stops they were given.</p>
+        </div>
+      </div>
+
+      <!-- ------------------------------------------------- talk track --- -->
+      <!-- ----------------------------------------------- cheat sheets --- -->
+      <div class="datasec" id="ds-cheats">
+        <h3>Cheat sheets</h3>
+        <p class="sub">One per therapy line. A rep standing at a practice sees the
+        sheets for the lines that practice prescribes — and only the ones that are
+        finished. Four answers are needed before a sheet is shown to anybody: how to
+        refer, what we need, how long a benefits check takes, and the form to leave
+        behind. Until then the rep is told the sheet is not written yet, by name,
+        rather than being shown a half-filled card.</p>
+        <div id="csList"><p class="sub">Loading…</p></div>
+      </div>
+
+      <div class="datasec" id="ds-talk">
+        <h3>Phone script</h3>
+        <p class="sub">What a caller sees beside the dialler: the four questions and
+        however much else you want in front of them while somebody is on the line.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn ghost" id="btnCallTrack">Edit the phone script</button>
+        </div>
+
+        <!-- The talk track is gone from every rep screen and from Review. The
+             editor stays because somebody wrote that text and nothing in this
+             app deletes what somebody wrote — but it is behind a foldout,
+             under a sentence saying it does nothing, so it cannot be mistaken
+             for something reps are still reading. -->
+        <details class="f" style="margin-top:18px">
+          <summary>The old talk track</summary>
+          <p class="sub">The checklist reps worked through at the door before 2.0. The
+          cheat sheets replaced it: no rep screen reads this and nothing counts it any
+          more. Kept so the words are not lost.</p>
+          <button class="btn ghost" id="btnTalkTrack">Open it</button>
+        </details>
+      </div>
+
+      <!-- --------------------------------------------------- settings --- -->
+      <div class="datasec" id="ds-settings">
+        <!-- Not decoration. Every route is measured out from here and back, so
+             these coordinates set the mileage and drive time on every day the app
+             has ever built, as well as where the map opens. -->
+        <h3>Where the pharmacy is</h3>
+        <p class="sub">Every mileage and drive time is measured from this spot. If the
+          marker is not on your building, fix it here.</p>
+        <div class="card">
+          <label class="f"><span class="eyebrow">Name</span>
+            <input id="baseName" type="text" autocomplete="off"></label>
+          <label class="f"><span class="eyebrow">Street address</span>
+            <input id="baseAddr" type="text" autocomplete="off"></label>
+          <div class="row2">
+            <label class="f"><span class="eyebrow">City</span>
+              <input id="baseCity" type="text" autocomplete="off"></label>
+            <label class="f"><span class="eyebrow">State</span>
+              <input id="baseState" type="text" autocomplete="off" maxlength="2"></label>
+          </div>
+          <div class="row2">
+            <label class="f"><span class="eyebrow">ZIP</span>
+              <input id="baseZip" type="text" autocomplete="off" maxlength="10"></label>
+            <!-- Goes at the bottom of every introductory email, so it is worth
+                 being the number somebody actually answers. -->
+            <label class="f"><span class="eyebrow">Phone</span>
+              <input id="basePhone" type="tel" autocomplete="off" placeholder="(513) 555-0100"></label>
+          </div>
+          <div class="row2">
+            <label class="f"><span class="eyebrow">Latitude</span>
+              <input id="baseLat" type="text" inputmode="decimal" autocomplete="off"></label>
+            <label class="f"><span class="eyebrow">Longitude</span>
+              <input id="baseLng" type="text" inputmode="decimal" autocomplete="off"></label>
+          </div>
+          <!-- In the order the job is done: look it up, check it, then keep it. -->
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn ghost" type="button" id="btnBaseFind">Find it from the address</button>
+            <a class="btn ghost" id="baseOnMap" href="/map" target="_blank"
+              rel="noopener">See it on the map</a>
+            <button class="btn blue" type="button" id="btnBaseSave">Save</button>
+          </div>
+          <p class="footnote" id="baseNote">"Find it from the address" asks the US Census
+            Bureau's address service, which is free and needs no account. If it puts the
+            pin in the wrong place, open the spot in any map, copy the coordinates and
+            type them in — latitude first, longitude second, longitude negative in Ohio.</p>
+        </div>
+
+        <h3 class="secgap">Site coordinates</h3>
+        <p class="sub">A fresh import only knows each site's ZIP, which puts the pin at the
+        centre of it. Arrival detection needs street coordinates. Run this after every
+        import that adds sites — a few minutes, and you can leave the page open.</p>
+        <div class="card">
+          <p id="geoState" class="sub">Checking…</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn blue" type="button" id="btnGeocode">Find street coordinates</button>
+            <label class="cb"><input type="checkbox" id="geoAll">
+              <span>Redo the ones already found too</span></label>
+          </div>
+          <p class="footnote" id="geoNote"></p>
+        </div>
+
+        <h3 class="secgap">Practice groups</h3>
+        <p class="sub">The handfuls of practices close enough together to park once and
+        walk. They are what a day is built from, what the map draws as circles, and what
+        a caller is offered when a practice asks when somebody will be nearby. Rebuild
+        after an import adds practices, and after you have settled addresses below.</p>
+        <div class="card">
+          <p id="cluState" class="sub">Checking…</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn blue" type="button" id="btnClusters">Rebuild the groups</button>
+            <label class="eyebrow">How close counts as together
+              <input id="cluRadius" type="number" min="0.1" max="50" step="0.1"
+                style="width:5.5em"></label>
+          </div>
+          <p class="footnote" id="cluNote"></p>
+        </div>
+
+
+        <h3 class="secgap" id="addresses">Addresses a rep says are wrong</h3>
+        <p class="sub">Somebody drove there and the practice was not at the address. A
+        rep's position is not used to correct the pin — standing outside a building says
+        where that building is, not whether it is the right one — so these need a person.
+        Fix the address on the practice, then mark the report sorted.</p>
+        <div id="flagList"></div>
+
+        <h3 class="secgap">Addresses against the NPI registry</h3>
+        <p class="sub">The practice list came out of a claims workbook, so some of its
+        addresses are the billing office rather than the front door. NPPES — the public
+        registry behind every NPI — holds the address each prescriber filed with
+        Medicare. It is free and needs no key. Nothing is changed automatically: a
+        difference is a question, because plenty of prescribers file their billing
+        office too.</p>
+        <div class="card">
+          <p id="npiState" class="sub">Checking…</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn blue" type="button" id="btnNpi">Check the registry</button>
+          </div>
+          <p class="footnote" id="npiNote"></p>
+        </div>
+        <div id="npiDiffs"></div>
+      </div>
+
+      <!-- ----------------------------------------------- map provider --- -->
+      <div class="datasec" id="ds-map">
+        <!-- Pins and routes are drawn by the app; this is only the picture
+             underneath them. It is here rather than in an environment variable so
+             it can be changed without a deploy, by whoever notices the map has
+             stopped drawing. -->
+        <h3>Map provider</h3>
+        <p class="sub">Left empty, the app uses OpenStreetMap's volunteer servers, which
+          block daily business use — the map fills with "Access blocked" squares. A free
+          account with a map provider fixes it.</p>
+        <div class="card">
+          <p id="mapState" class="sub">Checking…</p>
+          <label class="f"><span class="eyebrow">Tile address</span>
+            <input id="mapTile" type="text" autocomplete="off" spellcheck="false"
+              placeholder="https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=YOUR_KEY"></label>
+          <label class="f"><span class="eyebrow">Credit line</span>
+            <input id="mapAttr" type="text" autocomplete="off"
+              placeholder="Powered by Geoapify | &copy; OpenStreetMap contributors"></label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn blue" type="button" id="btnMapSave">Save</button>
+            <button class="btn ghost" type="button" id="btnMapTest">Test it</button>
+            <button class="btn ghost" type="button" id="btnMapClear">Back to the free one</button>
+          </div>
+          <p class="footnote" id="mapNote">Most providers show you this address once you
+            sign up — it is the one with <code>{z}/{x}/{y}</code> in it. Paste it whole,
+            key and all. The credit line is not optional: every provider's terms require
+            their name on the map, and most require OpenStreetMap's too. Check the free
+            plan allows business use before relying on it — several of the well-known
+            ones are free only for personal and non-commercial projects.</p>
+        </div>
+      </div>
+
+      <!-- ------------------------------------------------ danger zone --- -->
+      <!-- Everything with no undo, kept together and kept apart. Before this
+           the button that deletes the lot sat at the bottom of the same
+           scroll as the spreadsheet upload. -->
+      <div class="datasec" id="ds-danger">
+        <div class="dangerzone">
+          <h3>Danger zone</h3>
+          <p>These change or remove records. Archiving can be undone; emptying the
+            archive and clearing test data cannot.</p>
+
+          <!-- One entry at a time, as against the whole-category wipe below. An
+               archived entry has left the live tables, so it stops counting
+               everywhere immediately — but it is kept, so a wrong click is a
+               mistake rather than a loss. -->
+          <h4 style="font-size:16px;margin:0 0 2px">Take one entry out of the history</h4>
+          <p class="sub">For the account somebody tested with, or the route assigned to the
+            wrong person — without touching everything around it. Archiving takes the entry
+            out of every screen and every count straight away, and keeps it in case you want
+            it back. Deleting from the archive is the part that cannot be undone.</p>
+          <div class="card">
+            <div class="filters" style="margin-bottom:10px">
+              <select id="hKind">
+                <option value="">Everything</option>
+                <option value="visit">Visits</option>
+                <option value="call">Calls</option>
+                <option value="route">Routes</option>
+                <option value="referral">Referrals</option>
+              </select>
+            </div>
+            <div class="alist" id="hList"><p class="sub" style="padding:12px">Loading…</p></div>
+            <p class="footnote">A visit or call that a referral is credited to cannot be
+              archived — that record is the only evidence the driving and the phoning are
+              working. Nor can a day a rep has already started.</p>
+          </div>
+
+          <div id="archWrap" hidden>
+            <h4 style="font-size:16px;margin:24px 0 2px">The archive
+              <span id="archN" class="chip b"></span></h4>
+            <p class="sub">Out of the app, still recoverable. Putting one back restores it
+              exactly, under its own number.</p>
+            <div class="card">
+              <div class="alist" id="archList"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px">
+                <input id="archConfirm" type="text" placeholder="Type DELETE" autocomplete="off"
+                  style="max-width:170px">
+                <button class="btn danger" type="button" id="btnArchEmpty">Empty the archive for good</button>
+              </div>
+            </div>
+          </div>
+
+          <h4 style="font-size:16px;margin:24px 0 2px">Clear test data</h4>
+          <p class="sub">For wiping what you logged while trying the app out, before the real
+          numbers start. Pick what goes, check the counts, then confirm. There is no undo —
+          export anything you want to keep first.</p>
+          <div class="card danger-card">
+            <div id="resetGroups"><p class="sub">Loading…</p></div>
+            <p class="footnote" id="resetKeeps"></p>
+            <div class="reset-go">
+              <label class="f" style="margin:0;max-width:220px">
+                <span class="eyebrow">Type RESET to confirm</span>
+                <input id="resetConfirm" autocomplete="off" placeholder="RESET"></label>
+              <button class="btn danger" type="button" id="btnReset" disabled>Clear the selected data</button>
+            </div>
+            <div id="resetResult"></div>
+          </div>
+        </div>
+      </div>
+
+      </div>
+    </div>
+  </section>
+
+<!-- Health: has anything broken, and is anything slow. Both of these used to
+       be answerable only by someone with access to the server. -->
+  <section class="view" id="v-health">
+    <!-- Three green, amber or red lines, so "is anything wrong" is answered
+         before any of the detail is read. -->
+    <div id="healthSummary"></div>
+
+    <!-- The numbers a photograph of a screen cannot give you. A bar that
+         looks like it is floating is either sitting at the bottom of a window
+         the phone is drawing too short, or sitting short of the bottom of a
+         full-height one — opposite causes, identical photographs. -->
+    <h2 class="sec secgap">This screen</h2>
+    <p class="sub">What this phone or computer says it is giving the app. Worth reading
+    out when something looks like it is in the wrong place.</p>
+    <div class="card">
+      <div id="healthScreen"><p class="sub">Measuring…</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn ghost sm" type="button" id="btnScreenCopy">Copy these numbers</button>
+      </div>
+    </div>
+
+    <h2 class="sec secgap">Errors</h2>
+    <p class="sub">Every failure gets a short code, shown on the screen it happened on.
+    Send the code on and it leads here. Kept 14 days.</p>
+    <div class="card">
+      <div id="healthErrors"><p class="sub">Loading…</p></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
+      <button class="btn ghost" type="button" id="btnHealthRefresh">Refresh</button>
+      <button class="btn ghost" type="button" id="btnHealthTest">Check this is working</button>
+      <span class="footnote" style="margin:0" id="healthTestNote"></span>
+    </div>
+
+    <h2 class="sec secgap">Load cost</h2>
+    <p class="sub">Since the last restart. Size is usually what makes a phone feel
+    slow, not time.</p>
+    <div class="card">
+      <div id="healthRequests"><p class="sub">Loading…</p></div>
+    </div>
+    <p class="footnote">This list starts empty every time the app restarts, so a
+    deploy or a quiet night will show very little. That is normal — it answers
+    "what is it doing now", not "what did it do last week".</p>
+
+    <h2 class="sec secgap">Alerts</h2>
+    <p class="sub">Each person switches these on themselves, on each device — you cannot
+    do it for them. This says whether the ones that are on are still being reached.</p>
+    <div class="card">
+      <div id="healthPush"><p class="sub">Loading…</p></div>
+    </div>
+  </section>
+</main>
+
+<script src="/static/js/common.js"></script>
+<script src="/static/js/manage.js"></script>
+</body></html>

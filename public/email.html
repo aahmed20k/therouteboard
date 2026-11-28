@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171B">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Route">
+<title>Intro email — Route Board 2.0</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body>
+<header class="top"><div class="wrap"></div></header>
+<main class="wrap wrap-wide">
+
+  <div class="row-between">
+    <div><h2 class="sec">Introduction</h2></div>
+  </div>
+
+  <label class="f"><span class="eyebrow">Which practice</span>
+    <input id="eQ" type="search" autocomplete="off"
+      placeholder="Start typing a practice name, street or city"></label>
+  <div class="alist" id="eHits" hidden></div>
+
+  <section id="eDraft" hidden>
+    <div class="card">
+      <div class="row-between" style="margin-bottom:10px">
+        <div><strong id="eName"></strong>
+          <div class="eyebrow" id="eWho"></div></div>
+        <button class="btn blue sm" id="eCopy">Copy the email</button>
+      </div>
+      <!-- Shown only when the wording still contains an answer nobody has
+           given yet. An email that dodges "how do I send you a referral" is
+           worse than no email. -->
+      <div class="alertrow" id="eGaps" hidden></div>
+      <label class="f"><span class="eyebrow">Subject</span>
+        <input id="eSubject" type="text" autocomplete="off"></label>
+      <label class="f"><span class="eyebrow">Email</span>
+        <textarea id="eBody" rows="18" spellcheck="true"></textarea></label>
+    </div>
+  </section>
+
+  <!-- Managers only: the wording everybody else's drafts are built from. -->
+  <section id="eTpl" hidden>
+    <h2 class="sec" style="margin-top:28px">Template</h2>
+    <div class="card">
+      <label class="f"><span class="eyebrow">Subject line</span>
+        <input id="tSubject" type="text" autocomplete="off"></label>
+      <div id="tBlocks"></div>
+      <div class="eyebrow" style="margin-top:14px">The paragraph about their therapy</div>
+      <p class="footnote" style="margin:2px 0 8px">One per line of business. The draft
+        uses whichever line that practice prescribes most.</p>
+      <div id="tTherapy"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">
+        <button class="btn blue" type="button" id="tSave">Save the wording</button>
+        <button class="btn ghost" type="button" id="tReset">Back to the original</button>
+        <span class="footnote" id="tNote"></span>
+      </div>
+      <div class="eyebrow" style="margin-top:16px">Blanks you can use</div>
+      <div class="chips" id="tFields"></div>
+    </div>
+  </section>
+
+</main>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/email.js"></script>
+</body></html>

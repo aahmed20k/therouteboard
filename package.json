@@ -1,0 +1,42 @@
+{
+  "name": "routeboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Field visit routing and accountability for teams that visit offices",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node scripts/migrate.js",
+    "push:keys": "node scripts/vapid-keys.js",
+    "import": "node scripts/import-xlsx.js",
+    "adduser": "node scripts/add-user.js",
+    "vendor": "mkdir -p public/vendor/leaflet/images public/vendor/inter && cp node_modules/leaflet/dist/leaflet.js node_modules/leaflet/dist/leaflet.css public/vendor/leaflet/ && cp node_modules/leaflet/dist/images/*.png public/vendor/leaflet/images/ && cp node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2 public/vendor/inter/",
+    "test": "bash test/run-all.sh",
+    "test:unit": "bash test/run-all.sh unit",
+    "seed": "node scripts/seed-test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.8.2",
+    "connect-pg-simple": "^9.0.1",
+    "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.1",
+    "express-session": "^1.18.1",
+    "multer": "^2.5.0",
+    "pg": "^8.13.1",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "leaflet": "1.9.4",
+    "xlsx": "^0.18.5"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  }
+}

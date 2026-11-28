@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Messages · Route Board 2.0</title>
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body class="chatpage">
+<header class="top"><div class="wrap"></div></header>
+<main class="wrap chatwrap">
+
+  <!-- Two panes on a desk, one at a time on a phone: the list, then the
+       thread, with a back arrow. Nothing is ever half of each. -->
+  <section class="chatlist" id="paneList">
+    <div class="chathead">
+      <h2 class="sec" style="margin:0">Messages</h2>
+      <button class="btn ghost sm" id="btnNew">New message</button>
+    </div>
+    <p class="sub" id="listSub">Loading…</p>
+    <!-- Where somebody is when they wonder why their phone did not buzz. -->
+    <div id="chatAlerts" class="alertrow" hidden></div>
+    <div class="alist" id="threads"></div>
+  </section>
+
+  <section class="chatthread" id="paneThread" hidden>
+    <div class="chathead">
+      <button class="iconbtn" id="btnBack" aria-label="Back to messages">←</button>
+      <div class="chattitle">
+        <strong id="tTitle">—</strong>
+        <span class="eyebrow" id="tSub"></span>
+      </div>
+      <button class="btn ghost sm" id="tPeople" hidden>In this</button>
+      <button class="btn ghost sm" id="tOpen" hidden>Practice</button>
+    </div>
+    <div class="msgs" id="msgs"></div>
+    <form class="composer" id="composer">
+      <textarea id="box" rows="1" placeholder="Write a message" maxlength="2000"></textarea>
+      <button class="btn blue" id="send" type="submit">Send</button>
+    </form>
+    <p class="footnote nopatients">No patient details here — no names, dates of birth,
+      nothing clinical.</p>
+  </section>
+
+</main>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/site-sheet.js"></script>
+<script src="/static/js/chat.js"></script>
+</body></html>

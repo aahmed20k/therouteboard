@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Help · Route Board 2.0</title>
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body>
+<header class="top"><div class="wrap"></div></header>
+<main class="wrap">
+
+  <h2 class="sec">Something not working?</h2>
+  <p class="sub">Try the first thing. If that does not sort it, ring the person below — they would
+  rather be asked than have you lose a morning to it.</p>
+
+  <!-- The phone number first, not buried at the bottom. Someone opening this
+       page has already decided something is wrong. -->
+  <div class="card" id="owner"></div>
+
+  <h2 class="sec" style="margin-top:26px">The three things that fix most of it</h2>
+  <div class="card">
+    <ol class="steps" id="selfhelp">
+      <li>
+        <b>Reload the page.</b>
+        <span>Most odd behavior is an old copy of the app that has been open too long —
+        a button that does nothing, a screen half drawn. Pull down to refresh on a phone,
+        or tap below.</span>
+        <button class="btn ghost sm" id="btnReload" style="margin-top:8px">Reload now</button>
+      </li>
+      <li>
+        <b>Check you have signal.</b>
+        <span>Route Board needs a connection for everything except reading what is already
+        on screen. In a basement or a lift, give it a minute and try again rather than
+        tapping repeatedly — the taps queue up and arrive at once.</span>
+      </li>
+      <li>
+        <b>Sign out and back in.</b>
+        <span>If the app keeps sending you to the sign-in screen, or says you cannot do
+        something you normally can, this clears it. Your work is saved on the server, not
+        on the phone, so nothing is lost.</span>
+      </li>
+    </ol>
+  </div>
+
+  <h2 class="sec" style="margin-top:26px">Before you ring</h2>
+  <p class="sub">Whatever is on this card tells whoever you ring in ten seconds what would otherwise
+  take ten minutes to work out. Read it out, or tap copy and send it.</p>
+  <div class="card">
+    <div id="details"><p class="sub">Loading…</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn blue sm" id="btnCopy">Copy these details</button>
+      <button class="btn ghost sm" id="btnTest">Check the app can reach the server</button>
+    </div>
+    <p class="footnote" id="testMsg" style="margin-top:10px"></p>
+  </div>
+
+  <h2 class="sec" style="margin-top:26px">Things that are meant to happen</h2>
+  <p class="sub">These look like faults and are not.</p>
+  <div class="card">
+    <div class="alist" id="notfaults"></div>
+  </div>
+
+</main>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/help.js"></script>
+</body></html>

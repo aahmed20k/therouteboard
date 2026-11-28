@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171B">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Route">
+<title>Map — Route Board 2.0</title>
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body>
+<header class="top"><div class="wrap wrap-wide"></div></header>
+<main class="wrap wrap-wide">
+<!-- Map and Live were two tabs asking the same question from opposite ends:
+       where is everyone, and where should they be. One view, reps down the
+       side, the map showing whoever is selected. -->
+  <section class="view on" id="v-map">
+    <div class="row-between">
+      <div><h2 class="sec">Map</h2>
+        <p class="sub" id="mapSub">Loading…</p></div>
+      <!-- Two modes, not four. "Worth a visit" and "Past cadence" were filters
+           answering questions the Assign screen answers better, with a list
+           you can act on; here they were two more things to tap through on a
+           phone, and four pills wrapped onto two rows and pushed the map off
+           the screen. What is left is the two things a map is for: where
+           everybody is going, and where everything is. -->
+      <div class="mapcontrols">
+        <div class="mapmodes" id="mapModes">
+          <button data-mode="routing" aria-current="page">Routing</button>
+          <button data-mode="all">Every site</button>
+        </div>
+        <!-- An empty place for an optional feature to put a map layer.
+             Renders nothing at all unless an add-on has registered into it;
+             see RB.ext in public/js/common.js.
+
+             Beside #mapModes rather than inside it, and that is the point:
+             the two buttons in there are exclusive modes, and a layer is
+             something you switch on over whichever mode you are in. Putting
+             a layer in among them made it read as a third mode, and it
+             broke a core test that counts the modes — correctly, because
+             there are two of them. -->
+        <span id="ext-map-layers" hidden></span>
+      </div>
+    </div>
+    <!-- Routing is a timeline: pick a day and see who is covering what. It
+         replaces a mode called "Today", which could only ever show today —
+         so the one question a manager asks of a map, "is Thursday covered",
+         had no answer on it. -->
+    <div class="maptime" id="mapTime" hidden>
+      <button class="tnav" id="mtPrev" aria-label="Earlier">‹</button>
+      <div class="tdays" id="mtDays"></div>
+      <button class="tnav" id="mtNext" aria-label="Later">›</button>
+    </div>
+    <div class="maplayout">
+      <!-- The notice about a missing map background sits in the corner of the
+           map it is about, rather than as a paragraph pushing the map down
+           the screen. -->
+      <div class="mapwrap">
+        <div id="map"></div>
+        <!-- The key opens as a sheet from here. Its contents are built in JS
+             from the same CLUSTER_COLOUR, PIN and rankColour the map paints
+             with, never from a copy of the hex values in this file: a legend
+             that can disagree with the map is worse than no legend, and this
+             codebase has had two copies of a renderer drift apart before.
+             Building it on open also means the rank ramp it shows is the one
+             in force, because that ramp is relative to how many clusters are
+             ranked right now. -->
+        <button class="mapkeybtn" id="mapKeyBtn" type="button">Key</button>
+        <p class="mapbadge" id="mapWarn" hidden></p>
+      </div>
+      <!-- A column on a desk; a sheet from the bottom of the map on a phone,
+           where a 300px column alongside a 60px map would be neither. -->
+      <aside class="mappanel" id="mapPanel"></aside>
+    </div>
+    <p class="footnote" id="mapNote"></p>
+  </section>
+
+</main>
+
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/manage-map.js"></script>
+</body></html>

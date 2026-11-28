@@ -1,0 +1,259 @@
+/* The points add-on's styles.
+ *
+ * Only served when the feature is on. Every selector here starts with a pts
+ * class or id, with one exception noted below, so nothing in core can be
+ * reached by accident and deleting this file changes nothing else.
+ *
+ * Colours and spacing come from the variables app.css already defines, so
+ * this follows light and dark mode and any density setting without knowing
+ * they exist. */
+
+/* Nothing here styles a slot wrapper. The tab bar and the map's mode row
+ * both style their buttons with a direct-child selector, so a button inside
+ * a wrapper misses all of it — display:contents changes the layout box, not
+ * what a selector matches. points.js lifts those two buttons out into the
+ * row itself and empties the wrapper, so they are ordinary members of the
+ * row and inherit every rule core already wrote for one. */
+
+/* ---------------------------------------------- the rep's card ---------- */
+
+.ptscard {
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--raised);
+  padding: var(--s4);
+  margin-bottom: var(--s5);
+}
+.ptscard[hidden] { display: none; }
+
+.ptsrow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+  flex-wrap: wrap;
+}
+.ptsbig { display: flex; align-items: baseline; gap: var(--s2); }
+.ptsbig b { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; }
+.ptsbig span { font-size: 13px; color: var(--muted); }
+
+.ptsmove { font-size: 13px; font-weight: 550; }
+.ptsmove.up { color: var(--good, #0F7B3D); }
+.ptsmove.down { color: var(--muted); }
+
+.ptslevel { margin-top: var(--s3); }
+.ptslevel small { color: var(--muted); font-size: 13px; }
+
+.ptsbar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.ptsbar i { display: block; height: 100%; background: var(--accent); }
+
+.ptschips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s3); }
+
+/* ---------------------------------------------- the manager's table ----- */
+
+/* 13px, not 12. The app has a floor and test/ui-audit.js enforces it on
+ * every screen for every role — anything smaller is a line somebody has to
+ * lean in to read, and these lines carry the numbers a bonus is worked out
+ * from. */
+.ptstable td small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.ptstable td { vertical-align: top; }
+
+/* A number people are paid on should be hard to misread, so the figures line
+ * up under each other rather than ragging left with the names. */
+.ptstable td:not(:first-child):not(:last-child) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------- the map legend ---------- */
+
+.ptslegend {
+  position: absolute;
+  right: var(--s4);
+  bottom: var(--s4);
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--raised);
+  font-size: 13px;
+  color: var(--muted);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.08);
+}
+.ptslegend span { display: flex; align-items: center; gap: 6px; }
+.ptslegend i { width: 10px; height: 10px; border-radius: 50%; }
+
+/* On a phone the map is the whole screen and the sheet owns the bottom of
+ * it, so the legend goes to the top corner instead of underneath the sheet. */
+@media (max-width: 760px) {
+  .ptslegend { bottom: auto; top: var(--s3); right: var(--s3); }
+}
+
+/* ---------------------------------------------- the dashboard section --- */
+
+.ptsteam {
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--raised);
+  padding: var(--s3) var(--s4);
+  margin-top: var(--s6);
+}
+.ptsteam summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 15px;
+}
+.ptsteam[open] summary { margin-bottom: var(--s4); }
+.ptsteam .ptsbar { margin-top: var(--s3); }
+
+/* The territory button is an overlay toggle, which is why it sits beside the
+ * mode buttons rather than among them. It borrows their shape so the row
+ * reads as one row, and gets its own pressed look so "switched on" never
+ * looks like "this is the mode you are in". */
+#ptsLayer {
+  display: inline-flex;
+  align-items: center;
+  /* 38px matches the mode buttons beside it on a desk; on a phone the app's
+   * tap-target floor is 44 and the audit checks it. The core mode buttons
+   * get that from a media query this one is not covered by, so it needs its
+   * own — see the phone rule at the bottom of this file. */
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  background: var(--raised);
+  border-radius: var(--r-pill);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+#ptsLayer:hover { border-color: var(--border-strong); color: var(--text); }
+#ptsLayer[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* The app's tap-target floor on a phone. The mode buttons beside this one
+ * get it from a rule that matches `.mapmodes button`; this button sits
+ * outside that row on purpose, so it has to ask for it itself. */
+@media (max-width: 760px) {
+  #ptsLayer { min-height: var(--tap, 44px); }
+}
+
+/* A day's worth of ledger, as a heading rather than another row. */
+.ptsday {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: var(--s5) 0 var(--s2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ptsday span { color: var(--muted); font-weight: 550; font-variant-numeric: tabular-nums; }
+.ptsday:first-of-type { margin-top: var(--s3); }
+
+/* An award this visit will not get — a cap already reached, or the desk
+   already paid at this practice this month. Said in the same line as what
+   it will get, in the muted weight, because the rep asked a question and
+   "nothing here" is a worse answer than "not this one, and here is why". */
+.ptsheld { color: var(--muted); font-style: italic; }
+
+/* ------------------------------------------------- this week, expanded -- */
+/* The card answers "how many points"; this answers "which stops, and why
+   not that one". It is one tap down rather than another screen, because a
+   rep opens the route page to find out where they are going and a
+   scoreboard that needs navigating is a scoreboard nobody opens. */
+
+.ptsmore {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-top: var(--s2);
+  /* A full tap target, not a 20px line of text. This is read at arm's
+     length in a car and pressed with a thumb. */
+  min-height: var(--tap);
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--accent);
+  text-align: left;
+  cursor: pointer;
+}
+.ptsmore:hover { text-decoration: underline; }
+.ptsweek[hidden] { display: none; }
+.ptsweek { margin-top: var(--s3); border-top: 1px solid var(--border); padding-top: var(--s3); }
+
+/* The gate, as a bar rather than a chip. It is the number that decides
+   whether the month pays, so on the expanded card it gets room. */
+.ptsgate {
+  border: 1px solid var(--warning);
+  background: var(--warning-bg);
+  border-radius: var(--r-sm);
+  padding: var(--s3);
+  margin-bottom: var(--s3);
+}
+.ptsgate.ok { border-color: var(--success); background: var(--success-bg); }
+.ptsgate-head { display: flex; justify-content: space-between; align-items: baseline; }
+.ptsgate-head b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.ptsgate small { display: block; margin-top: 5px; color: var(--muted); font-size: 12.5px; }
+.ptsgate .ptsbar { margin: 6px 0 0; }
+/* The bar takes the colour of the card it is in. A blue progress bar on an
+   amber "you are under the gate" card reads as two opinions. */
+.ptsgate .ptsbar i { background: var(--warning); }
+.ptsgate.ok .ptsbar i { background: var(--success); }
+
+.ptsstreaks { margin-bottom: var(--s3); }
+.ptswk-head { display: block; margin-bottom: 6px; }
+
+.ptslines { list-style: none; margin: 0; padding: 0; }
+.ptslines li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s3);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.ptslines li:last-child { border-bottom: 0; }
+.ptsline-what small { display: block; color: var(--muted); font-size: 12.5px; }
+.ptsline-n { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+/* A visit that earned nothing. Greyed rather than hidden: it is the line
+   that explains the total, and hiding it is how a rep concludes the app
+   lost their work. */
+.ptslines li.nil { color: var(--muted); }
+.ptslines li.nil .ptsline-n { color: var(--muted); font-weight: 550; }
+
+/* ------------------------------------------ credit, on the intake form -- */
+/* Its own block under core's "what came before it", not merged into it.
+   Core says what happened and in what order; this says who it credits,
+   which is a different claim resting on a different basis. With the
+   feature off, intake keeps the first and never sees the second. */
+.ptscredit {
+  margin: calc(var(--s4) * -1) 0 var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 var(--r) var(--r);
+  background: var(--raised);
+}
+.ptscredit .eyebrow { display: block; margin-bottom: 4px; text-transform: uppercase;
+  letter-spacing: .04em; }
+.ptscredit p { margin: 0; font-size: 14.5px; }

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171B">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Route">
+<title>Assign — Route Board 2.0</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body>
+<header class="top"><div class="wrap wrap-wide"></div></header>
+<main class="wrap wrap-wide">
+  <!-- A practice expecting somebody on a day nobody is driving there is the
+       most urgent thing this screen can say, so it is the first thing on it —
+       above the tabs, not inside one of them. It was below the route list,
+       which is where you look after you have already planned the day. -->
+  <div id="looseAppts" hidden></div>
+  <!-- Stops on a route whose day has gone and which never happened. They were
+       silent: the practices quietly went back into the pool and nobody was
+       ever told the day fell short. -->
+  <div id="missedStops" hidden></div>
+
+  <!-- Who has what, above the tabs. Routes and call lists used to be assigned
+       on two separate screens, so this question could not be asked at all. -->
+  <div id="load"></div>
+
+  <!-- Two options, not three. "Field routes" and "Months ahead" were the same
+       decision at two lengths — put somebody somewhere — split across two tabs
+       because they were built at different times, so a manager had to know
+       which screen a four-day trip belonged on. One tab now holds a single day,
+       a stretch of days and a rotation that repeats; the other does the same
+       for the phones. -->
+  <nav class="tabs" style="border-top:0;margin-bottom:18px">
+    <button data-view="routes" aria-current="true">Assign routes</button>
+    <button data-view="calling">Assign calls</button>
+  </nav>
+
+<section class="view on" id="v-routes">
+    <!-- The queue of practices waiting for a rep, above the diary of routes.
+         It used to sit under Call lists, with the batches a caller gets given
+         — which is where it came from, not where it is acted on. The person
+         who puts a practice on a route is looking at this tab. -->
+    <h2 class="sec">Worth a visit</h2>
+    <div id="leadList"></div>
+
+    <div class="row-between" style="margin-top:28px">
+      <div><h2 class="sec">Routes</h2></div>
+      <button class="btn blue sm rw" id="btnAssign">Assign a route</button>
+    </div>
+    <div id="routeList"></div>
+    <div class="row-between rw">
+      <div><h2 class="sec">Future days</h2></div>
+    </div>
+
+    <div class="card rw">
+      <div class="sched-grid">
+        <label class="f"><span class="eyebrow">Rep</span>
+          <select id="schRep"></select></label>
+        <label class="f"><span class="eyebrow">Starting</span>
+          <input id="schStart" type="date"></label>
+        <label class="f"><span class="eyebrow">For how long</span>
+          <select id="schWeeks">
+            <option value="2">2 weeks</option>
+            <option value="4" selected>4 weeks</option>
+            <option value="8">8 weeks</option>
+            <option value="13">3 months</option>
+            <option value="26">6 months</option>
+          </select></label>
+        <label class="f"><span class="eyebrow">Stops a day</span>
+          <input id="schStops" type="number" min="1" max="20" value="8"></label>
+      </div>
+
+      <div class="f">
+        <span class="eyebrow">Days out in the field</span>
+        <div class="dow" id="schDays">
+          <label><input type="checkbox" value="mon" checked><span>Mon</span></label>
+          <label><input type="checkbox" value="tue" checked><span>Tue</span></label>
+          <label><input type="checkbox" value="wed" checked><span>Wed</span></label>
+          <label><input type="checkbox" value="thu" checked><span>Thu</span></label>
+          <label><input type="checkbox" value="fri" checked><span>Fri</span></label>
+          <label><input type="checkbox" value="sat"><span>Sat</span></label>
+        </div>
+      </div>
+
+      <label class="f"><span class="eyebrow">Skip these dates — holidays, leave (optional)</span>
+        <input id="schSkip" placeholder="Dates as 2026-12-25, separated by commas"></label>
+
+      <label class="cb"><input type="checkbox" id="schReplace">
+        <span>Replace days that already have a route. Days the rep has already started are
+        never touched either way.</span></label>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+        <button class="btn ghost rw" type="button" id="schPreview">Preview the schedule</button>
+        <button class="btn blue rw" type="button" id="schCommit" disabled>Create it</button>
+      </div>
+    </div>
+
+    <div id="schResult"></div>
+
+    <h2 class="sec" style="margin-top:28px">Booked</h2>
+    <div class="row-between" style="margin-bottom:10px">
+      <div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label class="eyebrow">From <input id="schFrom" type="date" style="width:auto"></label>
+        <label class="eyebrow">to <input id="schTo" type="date" style="width:auto"></label>
+        <button class="btn ghost sm" type="button" id="schReload">Show</button>
+        <a class="btn ghost sm" id="schCsv" href="/api/export/schedule.csv">Download CSV</a>
+      </div>
+    </div>
+    <div id="schBooked"></div>
+
+    <!-- A rotation that comes round again. The thing a manager actually wants
+         to set up is not "eight weeks of routes" but "Sam has the north end
+         every other Tuesday": the rep can plan around it, and the territory
+         gets covered rather than whichever corner scored well this week.
+         What repeats is the patch of map. Which practices get visited inside
+         it is worked out fresh each time from who is due, so a fortnightly
+         cadence still runs fortnightly inside a three-week rotation. -->
+    <h2 class="sec secgap rw">Rotation</h2>
+    <div id="cycleList"></div>
+    <div class="card rw" id="cycleNew">
+      <div class="sched-grid">
+        <label class="f"><span class="eyebrow">Name it</span>
+          <input id="cyName" placeholder="e.g. Field rotation" maxlength="80"></label>
+        <label class="f"><span class="eyebrow">How often it repeats</span>
+          <select id="cyWeeks">
+            <option value="2">Every 2 weeks</option>
+            <option value="3" selected>Every 3 weeks</option>
+            <option value="4">Every 4 weeks</option>
+          </select></label>
+        <label class="f"><span class="eyebrow">Stops a day</span>
+          <input id="cyPerDay" type="number" min="1" max="20" value="8"></label>
+        <label class="f"><span class="eyebrow">First Monday</span>
+          <input id="cyAnchor" type="date"></label>
+      </div>
+      <div class="f">
+        <span class="eyebrow">Who is in the rotation</span>
+        <div class="dow" id="cyWho"></div>
+      </div>
+      <div class="f">
+        <span class="eyebrow">Days out in the field</span>
+        <div class="dow" id="cyDays">
+          <label><input type="checkbox" value="1" checked><span>Mon</span></label>
+          <label><input type="checkbox" value="2" checked><span>Tue</span></label>
+          <label><input type="checkbox" value="3" checked><span>Wed</span></label>
+          <label><input type="checkbox" value="4" checked><span>Thu</span></label>
+          <label><input type="checkbox" value="5" checked><span>Fri</span></label>
+          <label><input type="checkbox" value="6"><span>Sat</span></label>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+        <button class="btn ghost rw" type="button" id="cySuggest">Work one out for me</button>
+        <button class="btn blue rw" type="button" id="cySave" disabled>Save the rotation</button>
+      </div>
+      <div id="cyResult"></div>
+    </div>
+
+    <!-- The rotation as a calendar rather than as a pattern. The card above
+         says which weekday in which week belongs to whom; this says what is
+         actually on the days, which is the thing somebody looks at before
+         saying a week is fine. -->
+    <div class="row-between" style="margin-top:28px">
+      <div><h2 class="sec">The weeks ahead</h2>
+        <p class="sub" id="rotSub">Loading…</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <label class="eyebrow">Show
+          <select id="rotWeeks" style="width:auto">
+            <option value="2">2 weeks</option>
+            <option value="4" selected>4 weeks</option>
+            <option value="6">6 weeks</option>
+            <option value="8">8 weeks</option>
+          </select></label>
+        <a class="btn ghost sm" id="rotCsv" href="/api/export/schedule.csv">Export CSV</a>
+        <button class="btn blue sm rw" type="button" id="rotMore">Build 3 more weeks</button>
+      </div>
+    </div>
+    <div id="rotGrid"></div>
+    <div id="rotWaiting"></div>
+  </section>
+
+  <!-- One route, open for editing. It takes over the Routes tab rather than
+       opening in a sheet: eight stops with controls on each is more than a
+       sheet can hold on a phone without becoming a scroll inside a scroll. -->
+  <section class="view" id="v-route">
+    <div id="routeEdit"></div>
+  </section>
+
+<!-- Days ahead, one-off. This used to be its own tab ("Months ahead"), which
+     made a manager choose between two screens for the same decision. It sits
+     inside the routes tab now, below the single-day controls and above the
+     rotation: one day, a stretch of days, or something that repeats. -->
+
+<!-- What the phones produced, and what to put on the phones next -->
+  <section class="view" id="v-calling">
+    <!-- Handing work out has always worked; looking at what you handed out
+         did not. Without this a manager could give somebody forty practices
+         and have no way to see the list afterwards, change it, or tell
+         whether it had been worked. -->
+    <h2 class="sec">Who has what</h2>
+    <div id="whoHas"><p class="sub" style="padding:12px">Loading…</p></div>
+
+    <h2 class="sec" style="margin-top:28px">Hand out a batch</h2>
+    <!-- Who it is for, then what patch, then how to narrow it.
+         A cluster is the finer grain under a county — about forty of them,
+         median five practices — and already the unit reps are scheduled by,
+         so warming one up before a rep drives there is the point. Picking a
+         cluster hands over the whole cluster: a "how many" box beside a
+         seven-practice patch only ever invites the wrong answer, so it
+         appears for the top-of-the-list batch and nowhere else. -->
+    <div class="card">
+      <div class="filters">
+        <span class="lbl">Give to</span>
+        <select id="bkWho" aria-label="Caller"></select>
+        <span class="lbl">by</span>
+        <input id="bkDue" type="date" aria-label="Wanted by">
+      </div>
+
+      <!-- A basket, not a single choice. Pick two clusters and a county and
+           tier A, and the batch is everything in any of those patches that
+           is also tier A. Counties and clusters are OR'd together; tier and
+           call state narrow whatever that came to. Nothing is handed over
+           until the figures have been shown. -->
+      <div class="filters" style="margin-top:14px">
+        <span class="lbl">Counties</span>
+        <span class="chipset" id="bkZones" role="group" aria-label="Counties"></span>
+      </div>
+
+      <div class="filters" style="margin-top:10px">
+        <span class="lbl">Clusters</span>
+        <span class="meta" id="bkPicked">none picked — the whole book</span>
+        <button class="link sm" type="button" id="bkClearCl" hidden>Clear</button>
+      </div>
+      <div class="clist" id="bkClusters" role="group" aria-label="Clusters">
+        <p class="sub" style="padding:12px">Loading…</p>
+      </div>
+
+      <div class="filters" id="bkCountRow" style="margin-top:12px">
+        <span class="lbl">If nothing above is picked, take</span>
+        <select id="bkCount" aria-label="How many">
+          <option value="10">10 practices</option>
+          <option value="25" selected>25 practices</option>
+          <option value="50">50 practices</option>
+          <option value="100">100 practices</option>
+        </select>
+        <span class="lbl">off the top of the list</span>
+      </div>
+
+      <div class="filters" style="margin-top:12px">
+        <span class="lbl">Only</span>
+        <span class="tierset" id="bkTier" role="group" aria-label="Tier">
+          <button type="button" data-tier="A" aria-pressed="false">A</button>
+          <button type="button" data-tier="B" aria-pressed="false">B</button>
+          <button type="button" data-tier="C" aria-pressed="false">C</button>
+        </span>
+        <select id="bkState" aria-label="Which practices">
+          <option value="uncalled">Never called</option>
+          <option value="stale">Not called in six months</option>
+          <option value="maybe">Marked maybe</option>
+          <option value="lead">Worth a visit</option>
+        </select>
+        <input id="bkNote" placeholder="Why, in a few words — the caller sees this">
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn ghost rw" type="button" id="bkPreview">Show me what it picks</button>
+        <button class="btn blue rw" type="button" id="bkGo" disabled>Hand them over</button>
+      </div>
+      <div id="bkResult"></div>
+    </div>
+
+    <h2 class="sec" style="margin-top:28px">One at a time</h2>
+    <div class="card">
+      <div class="filters">
+        <input id="asgQ" placeholder="Search a practice by name or city">
+        <select id="asgZone"><option value="">All zones</option></select>
+        <select id="asgState">
+          <option value="uncalled">Never called</option>
+          <option value="all">Any practice</option>
+          <option value="maybe">Marked maybe</option>
+          <option value="assigned">Already assigned</option>
+        </select>
+      </div>
+      <div class="alist" id="asgList"><p class="sub" style="padding:12px">Loading…</p></div>
+      <div class="asg-go">
+        <span class="sub" id="asgCount">Nothing picked</span>
+        <select id="asgWho" aria-label="Caller"></select>
+        <input id="asgDue" type="date" aria-label="Wanted by">
+        <input id="asgNote" placeholder="Why, in a few words — the caller sees this">
+        <button class="btn blue rw" id="asgGo" disabled>Assign</button>
+        <button class="btn ghost" id="asgClear" disabled>Unassign</button>
+      </div>
+      <p class="footnote" id="asgMsg"></p>
+    </div>
+  </section>
+</main>
+
+<script src="/static/js/common.js"></script>
+<script src="/static/js/manage.js"></script>
+</body></html>

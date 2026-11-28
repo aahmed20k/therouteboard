@@ -1,0 +1,37 @@
+# Not in use. Kept as a starting point for hosting; nothing is deployed from here.
+# Fly.io alternative. Create the Postgres first:
+#   fly launch --no-deploy
+#   fly postgres create --name fieldroutes-db
+#   fly postgres attach fieldroutes-db      # sets DATABASE_URL
+#   fly secrets set SESSION_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+#   fly deploy
+app = "fieldroutes-app"
+primary_region = "iad"
+
+[build]
+  builder = "heroku/builder:24"
+
+[deploy]
+  release_command = "npm run migrate"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3000"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[http_service.checks]]
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "10s"
+  method = "GET"
+  path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

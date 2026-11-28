@@ -1,0 +1,100 @@
+/* Marking up the app. Only served when the feature is switched on.
+ *
+ * Every selector starts with nte- or .nte-on, so nothing here can reach the
+ * app by accident and deleting the file changes nothing else. */
+
+.nte-bar {
+  position: fixed;
+  right: var(--s4);
+  bottom: var(--s4);
+  z-index: 9000;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+}
+/* Above the tab bar on a phone, or it lands on top of the navigation. */
+@media (max-width: 760px) {
+  .nte-bar {
+    bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px) + var(--s3));
+    right: var(--s3);
+  }
+}
+#nteCount {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+}
+#nteCount[hidden] { display: none; }
+
+/* Mark-up mode. The crosshair is the only cue that clicks mean something
+ * different now, so it is worth having. */
+body.nte-on, body.nte-on * { cursor: crosshair !important; }
+body.nte-on .nte-bar, body.nte-on .nte-bar * { cursor: pointer !important; }
+.nte-hot {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 1px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent) !important;
+}
+
+.nte-compose {
+  position: fixed;
+  z-index: 9100;
+  width: 320px;
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--raised);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+}
+.nte-compose textarea { width: 100%; font: inherit; }
+.nte-acts { display: flex; gap: 6px; margin-top: 6px; }
+.nte-what {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nte-panel {
+  position: fixed;
+  right: var(--s4);
+  bottom: calc(var(--s4) + 56px);
+  z-index: 9050;
+  width: min(460px, calc(100vw - 2 * var(--s4)));
+  max-height: 70vh;
+  overflow: auto;
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--raised);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+}
+@media (max-width: 760px) {
+  .nte-panel {
+    bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px) + 60px);
+    right: var(--s3);
+    max-height: 60vh;
+  }
+}
+.nte-head { display: flex; justify-content: space-between; align-items: center;
+  gap: var(--s3); margin-bottom: var(--s3); }
+.nte-head > div { display: flex; gap: 6px; }
+.nte-list { display: flex; flex-direction: column; gap: var(--s3); }
+.nte-item { border: 1px solid var(--border); border-radius: var(--r-sm, 8px);
+  padding: var(--s3); }
+.nte-item.done { opacity: 0.55; }
+.nte-page { font-size: 13px; font-weight: 600; color: var(--muted); }
+.nte-note { margin: 6px 0 4px; }
+.nte-item small { color: var(--muted); font-size: 13px; }
+.nte-dump { width: 100%; font: 13px/1.5 ui-monospace, monospace; }

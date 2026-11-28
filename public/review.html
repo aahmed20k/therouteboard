@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171B">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Route">
+<title>Review — Route Board 2.0</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body>
+<header class="top"><div class="wrap wrap-wide"></div></header>
+<main class="wrap wrap-wide">
+  <!-- Three questions, in the order they get asked. What happened yesterday;
+       how is one person doing; where is the whole thing going.
+       This used to be four tabs organised by where the data came from —
+       debriefs, the visit log, one person's replay, referrals — so answering
+       any of the three meant opening two or three of them and holding the
+       first in your head. -->
+  <nav class="tabs" style="border-top:0;margin-bottom:18px">
+    <button data-view="day" aria-current="true">By day</button>
+    <button data-view="person">By person</button>
+    <button data-view="overall">Overall</button>
+  </nav>
+
+<section class="view on" id="v-day">
+    <div class="row-between">
+      <div></div>
+      <input id="dyDate" type="date" style="width:auto">
+    </div>
+    <div class="stats" id="dyStats"></div>
+    <div id="dyBody"></div>
+  </section>
+
+<section class="view" id="v-person">
+    <div class="row-between">
+      <div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="pnWho" aria-label="Who"></select>
+        <select id="pnMode" aria-label="What to show">
+          <option value="day">One day</option>
+          <option value="over">How they are doing</option>
+        </select>
+        <!-- The window the performance figures are measured over, and the one
+             they are compared against: 90 days now against the 90 before. -->
+        <select id="pnDays" aria-label="Over what period" hidden>
+          <option value="7">Last week</option>
+          <option value="30">Last month</option>
+          <option value="90" selected>Last 90 days</option>
+          <option value="180">Last 6 months</option>
+          <option value="365">Last year</option>
+          <option value="all">Everything</option>
+        </select>
+        <!-- Keeps the id the day replay already uses, so picking a person
+             filters the same list rather than duplicating the replay. -->
+        <select id="tlDay" aria-label="Which day"></select>
+      </div>
+    </div>
+    <div class="stats" id="tlStats"></div>
+    <div id="tlEnded"></div>
+    <div id="tlBody"></div>
+    <!-- Where the points add-on puts a person's score, gate and ledger for
+         whatever period is selected above, so effort, follow-through and
+         points are read in one place rather than three. Empty, and absent
+         entirely, when the add-on is not installed. -->
+    <div data-slot="review.person"></div>
+    <!-- Every visit or call in the period, newest first. -->
+    <div id="tlLog"></div>
+  </section>
+
+<section class="view" id="v-overall">
+    <div class="row-between">
+      <div></div>
+      <select id="ovDays" aria-label="Over what period" style="width:auto">
+        <option value="30">Last 30 days</option>
+        <option value="90" selected>Last 90 days</option>
+        <option value="180">Last 6 months</option>
+      </select>
+    </div>
+    <div id="ovBody"><p class="sub">Loading…</p></div>
+  </section>
+
+  <!-- Kept as views without tabs: the debrief reader and the visit log are
+       both reached from a row inside the three tabs above, and neither is a
+       question somebody opens Review to ask. -->
+  <section class="view" id="v-debriefs">
+    <h2 class="sec">Debriefs</h2>
+    <div class="stats" id="dbStats"></div>
+    <div id="dbBody"></div>
+  </section>
+
+<section class="view" id="v-activity">
+    <h2 class="sec">Visit log</h2>
+    <div class="stats" id="actStats"></div>
+    <div class="filters">
+      <select id="fRep"><option value="">All reps</option></select>
+    </div>
+    <div id="actList"></div>
+  </section>
+
+  <!-- What came of it: the only screen that says whether any of the driving
+       and phoning had anything to do with the referrals. -->
+
+  <!-- Reached from the bottom of Overall, where the referral numbers are. -->
+  <section class="view" id="v-referrals">
+    <h2 class="sec">Before each referral</h2>
+    <div class="card"><div id="revLoop"><p class="sub">Loading…</p></div></div>
+    <h2 class="sec" style="margin-top:26px">Practices that referred</h2>
+    <div id="revSites"></div>
+  </section>
+</main>
+
+<script src="/static/js/common.js"></script>
+<script src="/static/js/chart.js"></script>
+<script src="/static/js/manage.js"></script>
+</body></html>

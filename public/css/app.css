@@ -1,0 +1,2924 @@
+/* ===========================================================================
+   Route Board — one stylesheet.
+
+   Read this top to bottom and you have the whole visual language:
+
+     1  tokens        every colour, space, radius and shadow, named once
+     2  base          reset, body type, focus
+     3  type          headings, labels, meta, figures
+     4  layout        wrap, page header, sections
+     5  chrome        top header, phone tab bar, second-level tabs
+     6  components    button, chip, card, row, table, empty, toast, sheet, field
+     7  screens       everything specific to one screen, in page order
+     8  phone         the overrides that only apply under 760px
+
+   Two rules hold the whole thing together.
+
+   One colour per meaning. A status is green, amber, red, blue or grey
+   everywhere it appears — the same amber on "waiting", "due soon" and
+   "approximate location", because a reader should learn five colours once and
+   not re-learn them per screen.
+
+   One component per job. There is one card, one list row, one chip, one table,
+   one segmented control, one sheet. If a screen needs something that looks
+   almost like one of those, it gets that one with a modifier class, never a
+   near-copy with its own padding.
+   =========================================================================== */
+
+/* --- 1. tokens ---------------------------------------------------------- */
+
+/* Inter, served from this origin. No CDN: a blocked font host must never be
+   able to change how this app reads. One variable file covers every weight we
+   use, and the system stack behind it means a failed fetch is invisible. */
+@font-face{
+  font-family:'InterVar';
+  src:url('/static/vendor/inter/inter-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+}
+
+:root{
+  /* surfaces, from furthest back to nearest front */
+  --surface:#F4F6F3;
+  --raised:#FFFFFF;
+  --sunken:#EAEDE7;
+  --border:#DBE0D8;
+  --border-strong:#BFC7BB;
+
+  /* ink */
+  --text:#15171B;
+  --text-2:#3A403A;
+  /* 5.3:1 on --surface, 5.5:1 on white. The old value was 4.4:1 on the page
+     background, which is a fail, and muted text is most of the writing here. */
+  --muted:#5F6763;
+
+  /* status. Five meanings, five colours, and a tinted ground for each:
+       green   done · started · worth a visit
+       amber   waiting · due soon · approximate location
+       red     overdue · declined · stuck
+       blue    in progress · accepted
+       grey    not started
+     Nothing else may introduce a sixth. */
+  --accent:#1F4FD8;   --accent-bg:#E8EDFD;   --accent-line:#C8D6FA;
+  --success:#0B6552;  --success-bg:#E2F0EB;  --success-line:#BFDDD2;
+  --warning:#7A5C06;  --warning-bg:#FBF2DA;  --warning-line:#E8D9A8;
+  --danger:#C01A38;   --danger-bg:#FCE9ED;   --danger-line:#F1C2CD;
+  --info:#1557B0;     --info-bg:#E6EFFA;     --info-line:#C3D9F1;
+  --neutral:#5F6763;  --neutral-bg:#EAEDE7;  --neutral-line:#D5DAD1;
+
+  /* Aliases. The app is five thousand lines of markup that names colours by
+     the old words, and inline styles in the HTML use them too. Keeping them
+     pointed at the new tokens means the rename is one file, not forty. */
+  --paper:var(--surface);
+  --card:var(--raised);
+  --ink:var(--text);
+  --rule:var(--border);
+  --line:var(--accent);       --line-soft:var(--accent-bg);
+  --done:var(--success);      --done-soft:var(--success-bg);
+  --warn:var(--warning);      --warn-soft:var(--warning-bg);
+  --over:var(--danger);       --over-soft:var(--danger-bg);
+  --blue:var(--info);
+  --loc:var(--accent);
+
+  /* space, on a 4px scale */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px;
+  --s6:24px; --s7:32px; --s8:40px;
+
+  /* radius */
+  --r-sm:7px; --r:10px; --r-lg:14px; --r-pill:999px;
+
+  /* shadow. Three steps: resting, lifted, floating. */
+  --sh-1:0 1px 2px rgba(21,23,27,.05);
+  --sh-2:0 2px 10px rgba(21,23,27,.07);
+  --sh-3:0 14px 40px rgba(21,23,27,.20);
+
+  --sans:'InterVar',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,'SF Mono',SFMono-Regular,'Cascadia Mono',Menlo,Consolas,monospace;
+
+  /* The floor for anything a thumb has to hit. */
+  --tap:44px;
+  /* Height of the phone tab bar, so pages can keep clear of it. */
+  --bar-h:58px;
+}
+
+/* --- 2. base ------------------------------------------------------------ */
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+
+/* The browser's own rule for [hidden] is display:none at the weakest
+   specificity there is, so any class that sets display beats it and the
+   element stays on screen. That has been patched one class at a time nine
+   times below (.btn[hidden], .fubar[hidden], .toast[hidden] and the rest);
+   this says it once, for every element, so the tenth is not a bug waiting to
+   be found. Nothing in this file wants a [hidden] element visible. */
+[hidden]{display:none !important}
+
+body{
+  background:var(--surface);
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  padding-bottom:var(--s8);
+}
+button{font:inherit;color:inherit;cursor:pointer}
+/* The browser's own `small` is 0.83em, which is 11.7px inside 14px text —
+   under the floor. Components that want a particular size still set one. */
+small{font-size:13px}
+input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+a{color:var(--accent)}
+
+/* Every figure in the app is set in tabular numerals, so a column of them
+   lines up and a counter that ticks from 9 to 10 does not jump sideways. */
+.stats b,.rank b,.num,table.grid td.num,.etamain b,.clock b,.dial,
+.pbar-n,.eseq,.node,.stopnum,.tl .tm,.rgroup .n,.hbtn-n,.tabn,
+.kpi-n,.bar2-n,.dstops,.dial-n{
+  font-variant-numeric:tabular-nums;
+  font-feature-settings:'tnum' 1;
+}
+
+/* --- 3. type ------------------------------------------------------------ */
+
+/* The label style.
+
+   This used to be 10.5px uppercase monospace with a tenth of an em of letter
+   spacing, and it was on the navigation, every form label, every chip, every
+   table header and every caption under every figure — which is to say it was
+   most of the writing in the app, set in the one style that is hardest to
+   read. It is now a plain sentence-case label at a size somebody can read
+   while walking. The class name stays because four hundred places use it. */
+.eyebrow{
+  font-family:var(--sans);
+  font-size:13px;
+  font-weight:550;
+  letter-spacing:0;
+  text-transform:none;
+  color:var(--muted);
+  line-height:1.4;
+}
+.mono{font-family:var(--mono)}
+
+h2.sec{font-size:22px;line-height:1.2;margin:0 0 2px;letter-spacing:-.02em;font-weight:600}
+h3{font-weight:600}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 var(--s4);line-height:1.5}
+.meta{color:var(--muted);font-size:13.5px;margin:3px 0 0}
+.footnote{font-size:13px;color:var(--muted);margin:var(--s5) 0 0;line-height:1.5}
+
+/* A row of ways on from the bottom of a screen. These were bare <a>s inside a
+   footnote, so they came out as a paragraph of underlined browser-blue that
+   read like a sentence somebody had forgotten to style — on a phone it wrapped
+   across three lines and looked like an error. They are buttons; they should
+   look like the quiet ones. */
+.golinks{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s6) 0 0}
+.golinks a{display:inline-flex;align-items:center;min-height:36px;
+  padding:0 var(--s3);border:1px solid var(--border);border-radius:var(--r-pill);
+  background:var(--raised);color:var(--muted);font-size:13px;font-weight:550;
+  text-decoration:none}
+.golinks a:hover{border-color:var(--accent);color:var(--accent)}
+@media (max-width:760px){.golinks a{min-height:var(--tap)}}
+
+/* --- 4. layout --------------------------------------------------------- */
+
+.wrap{max-width:860px;margin:0 auto;padding:0 var(--s4)}
+.wrap-wide{max-width:1180px}
+/* The chrome is the same width on every page, whatever width that page wants
+   its content to be. Email and Help set a reading width and the header was
+   inheriting it, so the whole navigation slid inwards when you opened them
+   and back out when you left — the one thing on the screen that must never
+   move was moving most. A page can still choose a narrow column; it cannot
+   move the furniture. */
+header.top > .wrap{max-width:1180px}
+/* Every page is a <main class="wrap">, so a bare `main` selector loses to
+   `.wrap` and the top padding here never applied — which is why the gap under
+   the header was whatever the first thing on the page happened to bring with
+   it, and different on every screen. One gap, the same on a phone and on a
+   desk, so the title lands in the same place wherever you are. */
+main,main.wrap{padding-top:var(--s6);padding-bottom:var(--s8)}
+.view{display:none}
+.view.on{display:block}
+
+/* The page header. Title, one line of context, and the page's single primary
+   action on the right. Page titles used to sit tight against the header rule;
+   there is a consistent gap above every one of them now. */
+.row-between{display:flex;align-items:flex-start;justify-content:space-between;
+  gap:var(--s4);flex-wrap:wrap;margin:0 0 var(--s5)}
+.row-between > :first-child{min-width:0;flex:1 1 auto}
+.row-between .sub{margin-bottom:0}
+.row-between .btn{flex:none}
+
+/* A section further down the page, as against the page title at the top. */
+h2.sec + .sub{margin-bottom:var(--s4)}
+.secgap{margin-top:var(--s7)}
+
+hr.rule{border:0;border-top:1px solid var(--border);margin:var(--s6) 0 var(--s1)}
+
+/* A section that is worth having and is not today's work. Shut by default:
+   on screen it is one line, and the page below it starts where the work
+   starts. */
+.foldout{border:1px solid var(--border);border-radius:var(--r);
+  background:var(--raised);padding:0 var(--s4);box-shadow:var(--sh-1)}
+/* Anything that folds is something you tap, so it gets a target you can hit
+   without aiming. This used to be set per component, which meant every new
+   <details> started life too small to press — "See the stops" on the schedule
+   was 18px tall. */
+summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+
+.foldout > summary{cursor:pointer;list-style:none;display:flex;align-items:center;
+  gap:var(--s2);min-height:var(--tap);font-size:16px;font-weight:600;
+  letter-spacing:-.01em;margin:0 calc(var(--s4) * -1);padding:0 var(--s4)}
+.foldout > summary::-webkit-details-marker{display:none}
+.foldout > summary::after{content:"";margin-left:auto;width:9px;height:9px;flex:none;
+  border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);
+  transform:rotate(45deg) translateY(-2px);transition:transform .14s ease}
+.foldout[open] > summary::after{transform:rotate(-135deg) translateY(-2px)}
+.foldout[open]{padding-bottom:var(--s4)}
+.foldout > .sub{margin-top:var(--s2)}
+
+/* --- 5. chrome --------------------------------------------------------- */
+
+/* Added to the home screen the app owns the whole screen, including the strip
+   the clock and the battery sit in, so the header's own background has to fill
+   it — padding, not margin. */
+header.top{
+  border-bottom:1px solid var(--border);
+  background:var(--raised);
+  position:sticky;top:0;z-index:20;
+  padding-top:env(safe-area-inset-top);
+}
+.top-in{display:flex;align-items:center;gap:var(--s3);padding:10px 0;flex-wrap:nowrap}
+.brand{font-size:16px;font-weight:650;letter-spacing:-.02em;margin:0;white-space:nowrap}
+.brand span{color:var(--accent)}
+/* The version, not part of the name. Smaller, lighter and set apart, so it
+   reads as a note on the wordmark rather than as a third word in it — and so
+   it does not steal width from the pharmacy's own name beside it. */
+/* 13px, not the 11 it was. The floor in test/ui-audit.js is 13 and it is
+   there because a rep reads this in a car park, and a version badge is not
+   exempt from being legible just because it is incidental — it was failing
+   that check on every page for every role, 117 times. Size carries
+   readability; the colour and the weight are what keep it subordinate to the
+   wordmark, which is the job it was using smallness to do. */
+.brand small{font-size:13px;font-weight:550;letter-spacing:0;color:var(--muted);
+  margin-left:5px;vertical-align:1px}
+.basename{font-size:13px;color:var(--muted);min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:var(--s2);flex:none}
+
+/* Notifications and messages: one round button, one drawn icon, so the pair
+   reads as a control strip rather than two unrelated bits of furniture. */
+.hbtn{position:relative;border:1px solid var(--border);background:var(--raised);
+  border-radius:var(--r-pill);width:40px;height:40px;flex:none;line-height:0;
+  color:var(--muted);display:inline-flex;align-items:center;justify-content:center;
+  padding:0;text-decoration:none}
+.hbtn:hover{border-color:var(--accent);color:var(--accent)}
+.hbtn.on,.hbtn[aria-current="page"]{color:var(--accent);border-color:var(--accent);
+  background:var(--accent-bg)}
+.hbtn-n{position:absolute;top:-5px;right:-6px;min-width:19px;height:19px;padding:0 5px;
+  border-radius:var(--r-pill);background:var(--danger);color:#fff;
+  font-size:13px;font-weight:600;line-height:19px;letter-spacing:0}
+
+/* Who you are, and the menu behind it: settings, help, sign out. */
+.whoami{display:inline-flex;align-items:center;gap:var(--s2);font-size:13.5px;
+  color:var(--muted);background:none;border:1px solid transparent;
+  border-radius:var(--r-pill);padding:3px 10px 3px 3px;min-height:40px}
+.whoami:hover{color:var(--text);border-color:var(--border);background:var(--raised)}
+.wname{white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.winit{display:inline-flex;align-items:center;justify-content:center;flex:none;
+  width:32px;height:32px;border-radius:var(--r-pill);background:var(--sunken);
+  font-size:13px;font-weight:650;color:var(--muted);letter-spacing:.02em}
+
+/* The first-level navigation, on a desk. Sentence case: these are the names of
+   places, not shouted labels. */
+header.top nav.tabs{display:flex;gap:var(--s1);border-top:1px solid var(--border);
+  overflow-x:auto;scrollbar-width:none}
+header.top nav.tabs::-webkit-scrollbar{display:none}
+header.top nav.tabs a{background:none;border:0;padding:11px 12px;font-size:14px;
+  font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);
+  border-bottom:2px solid transparent;text-decoration:none;white-space:nowrap;
+  display:flex;align-items:center;min-height:44px}
+header.top nav.tabs a:hover{color:var(--text)}
+header.top nav.tabs a[aria-current="page"]{color:var(--text);font-weight:600;
+  border-bottom-color:var(--accent)}
+nav.tabs .tabn{display:inline-block;margin-left:6px;min-width:19px;padding:0 5px;
+  border-radius:var(--r-pill);background:var(--info);color:#fff;font-size:13px;
+  line-height:19px;text-align:center;font-weight:600}
+nav.tabs .count{display:inline-block;margin-left:6px;background:var(--danger);color:#fff;
+  border-radius:var(--r-pill);padding:0 5px;font-size:13px;line-height:19px}
+
+/* The first-level navigation, on a phone: a bar across the bottom, icon over
+   label, where a thumb already is. Built in common.js, never more than five
+   items, and the fifth is "More" when the role has more than four places to
+   be. The top header keeps the brand, messages, the bell and the avatar. */
+.tabbar{display:none}
+/* The home-indicator gap belongs to the bar, not to each button inside it.
+   With the inset on the buttons, `min-height` counted it as part of the
+   button, so on a phone with a 34px indicator the icon and label were
+   squeezed into 24px — and the bar looked like it was floating. */
+.tabbar a,.tabbar button{flex:1;min-width:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;background:none;border:0;
+  padding:7px 2px;text-decoration:none;
+  color:var(--muted);font-size:13px;font-weight:500;line-height:1.1;
+  min-height:var(--bar-h);position:relative}
+.tabbar svg{display:block;flex:none}
+.tabbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.tabbar [aria-current="page"]{color:var(--accent);font-weight:600}
+.tabbar .hbtn-n{top:2px;right:auto;left:50%;margin-left:4px}
+
+/* Second-level tabs. Assign, Map, Review, Calls and Manage all had their own
+   row of controls; they are one segmented control now, and so is the caller's
+   row of views. Each item is a pill, which is what lets the row wrap at an
+   awkward width without any label being clipped. */
+main nav.tabs,nav.subnav,.subnav{
+  display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;
+  border:0;border-bottom:1px solid var(--border);border-top:0;
+  padding:0 0 var(--s3);margin:0 0 var(--s5);overflow:visible;
+}
+main nav.tabs > button,.subnav > .link{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:38px;padding:7px 14px;border:1px solid var(--border);
+  background:var(--raised);border-radius:var(--r-pill);font-size:14px;
+  font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);
+  white-space:nowrap;text-decoration:none}
+main nav.tabs > button:hover,.subnav > .link:hover{border-color:var(--border-strong);
+  color:var(--text);background:var(--raised)}
+/* Value-specific, because switchView writes aria-current="false" on the tabs
+   that are not current rather than removing the attribute — a bare
+   [aria-current] lit every pill in the row at once. */
+main nav.tabs > button[aria-current="true"],main nav.tabs > button[aria-current="page"],
+.subnav > .link[aria-current="true"],.subnav > .link[aria-current="page"]{
+  background:var(--text);border-color:var(--text);color:var(--surface);font-weight:600}
+main nav.tabs > button[hidden],.subnav > .link[hidden]{display:none}
+
+/* …and when even pills will not fit on a phone without wrapping to three
+   lines, the row becomes a dropdown. Below 760px only, and only when the
+   labels really do not fit: three short tabs stay three tabs. */
+.segsel{display:none}
+.segsel.on{display:block;width:100%;background:var(--raised);
+  border:1px solid var(--border);border-radius:var(--r);padding:0 var(--s3);
+  min-height:var(--tap);font-size:16px;margin:0 0 var(--s3);
+  font-weight:550;color:var(--text)}
+nav.tabs.as-select > button,.subnav.as-select > .link,
+.datanav.as-select > button{display:none}
+.datanav.as-select{padding:0;margin-bottom:var(--s3)}
+.subnav.as-select{border-bottom:0;padding-bottom:0;margin-bottom:var(--s3)}
+
+.subnav-right{margin-left:auto;display:flex;gap:var(--s2)}
+.subnav-right select{background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:7px 10px;font-size:14px;min-height:38px}
+.subnav-right select[hidden]{display:none}
+
+/* The keyboard hints beside the caller's outcome buttons. A keycap on a phone
+   is a loose digit with no meaning, so they are desk-only and muted. */
+kbd{font-family:var(--mono);font-size:13px;color:var(--muted);
+  border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;
+  padding:0 5px;background:var(--sunken);font-weight:500}
+.btn.blue kbd{color:rgba(255,255,255,.78);border-color:rgba(255,255,255,.34);
+  background:rgba(255,255,255,.12)}
+
+/* --- 6. components ----------------------------------------------------- */
+
+/* Buttons. One shape, four intents, two sizes. */
+.btn{background:var(--text);color:var(--surface);border:1px solid var(--text);
+  border-radius:var(--r);padding:0 var(--s4);min-height:40px;font-size:14.5px;
+  font-weight:550;text-decoration:none;display:inline-flex;align-items:center;
+  justify-content:center;gap:7px;line-height:1.2;text-align:center}
+.btn:hover{background:#000;border-color:#000}
+.btn.ghost{background:var(--raised);color:var(--text);border-color:var(--border)}
+.btn.ghost:hover{background:var(--raised);border-color:var(--border-strong)}
+.btn.blue{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.blue:hover{background:#1740B4;border-color:#1740B4}
+.btn.danger{background:var(--raised);color:var(--danger);border-color:var(--danger-line)}
+.btn.danger:not(:disabled):hover{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn.danger:disabled{opacity:.45}
+.btn.sm{padding:0 var(--s3);min-height:34px;font-size:13.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+/* display:inline-flex above beats the browser's own [hidden] rule, which is
+   how a "hidden" button stays on screen. Say it explicitly. */
+.btn[hidden]{display:none}
+
+/* A quiet text button. */
+.link{background:none;border:0;padding:6px 0;font-size:14px;color:var(--muted);
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;min-height:32px}
+.link:hover{color:var(--text);text-decoration:underline}
+
+.iconbtn{appearance:none;background:none;border:0;font-size:22px;line-height:1;
+  padding:4px 8px 4px 0;color:var(--text);cursor:pointer;min-height:40px}
+.iconbtn.sq{width:40px;height:40px;padding:0;border:1px solid var(--border);
+  border-radius:var(--r-sm);background:var(--raised);font-size:16px;
+  display:inline-flex;align-items:center;justify-content:center;color:var(--text)}
+.iconbtn.sq:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.iconbtn.sq:disabled{opacity:.32;cursor:not-allowed}
+.iconbtn.sq.drop:hover{border-color:var(--danger);color:var(--danger)}
+
+/* Chips. Sentence case, one per status, with the five status colours and a
+   neutral. Everything that is a state of something uses one of these. */
+.chip{display:inline-flex;align-items:center;gap:5px;font-family:var(--sans);
+  font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;
+  padding:2px 9px;border-radius:var(--r-sm);background:var(--neutral-bg);
+  color:var(--muted);white-space:nowrap;line-height:1.5}
+.chip.done,.chip.lead-lead{background:var(--success-bg);color:var(--success)}
+.chip.warn,.chip.lead-maybe{background:var(--warning-bg);color:var(--warning)}
+.chip.over{background:var(--danger-bg);color:var(--danger)}
+.chip.open{background:var(--info-bg);color:var(--info)}
+/* An hour somebody agreed to. Deliberately the danger ramp rather than the
+   info one: a booked time is the only thing on a route that cannot be moved
+   around, and it should not read as one more blue note. */
+.chip.booked{background:var(--danger-bg);color:var(--danger);font-weight:600}
+.chip.lead-dead{background:var(--neutral-bg);color:var(--muted)}
+.chip.assigned{background:#EFE9FB;color:#4D3194}
+.chip.unread{background:var(--accent);color:#fff;font-weight:600;min-width:20px;
+  justify-content:center}
+/* Tiers and categories are not statuses — they describe what a practice IS,
+   not how it is doing — so they get their own quiet ramp and stay out of the
+   status colours. */
+.chip.a{background:#E4E8E0;color:#333A33;font-weight:600}
+.chip.b{background:var(--neutral-bg);color:var(--muted)}
+.chip.c{background:#F0F2EE;color:var(--muted)}
+.chip.cat-rival{background:#FAEBE4;color:#8F3310}
+.chip.cat-hospital{background:#E7EEF6;color:#27496F}
+.chip.cat-practice{background:#EDF0EA;color:#4B5348}
+.chip.cat-unknown{background:#F0F2EE;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+
+/* Cards and list rows: the two ways a practice appears. */
+.card{background:var(--raised);border:1px solid var(--border);border-radius:var(--r);
+  padding:var(--s3) var(--s4);margin:var(--s3) 0;box-shadow:var(--sh-1)}
+.card h3{margin:0;font-size:16.5px;letter-spacing:-.015em;line-height:1.3}
+.card-actions{display:flex;gap:var(--s2);margin-top:var(--s3);flex-wrap:wrap;
+  align-items:center}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:var(--s2)}
+
+.alist{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;
+  background:var(--raised);box-shadow:var(--sh-1)}
+.arow{display:flex;align-items:center;gap:var(--s3);width:100%;text-align:left;
+  padding:var(--s3) var(--s4);background:none;border:0;
+  border-bottom:1px solid var(--border);min-height:var(--tap)}
+.arow:last-child{border-bottom:0}
+.arow:hover{background:#FAFBF9}
+.arow .nm{flex:1;min-width:0}
+.arow .nm strong{display:block;font-size:15.5px;font-weight:600;letter-spacing:-.01em}
+.arow .nm small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.more{width:100%;padding:var(--s3);min-height:var(--tap);background:none;border:0;
+  border-top:1px solid var(--border);font-size:14px;font-weight:550;color:var(--muted)}
+.more:hover{background:#FAFBF9;color:var(--text)}
+.showmore{text-align:center;padding:var(--s1) 0 0}
+
+.qrow{display:flex;align-items:flex-start;gap:var(--s3);width:100%;text-align:left;
+  padding:var(--s3) var(--s4);background:none;border:0;
+  border-bottom:1px solid var(--border);min-height:var(--tap)}
+.qrow:last-child{border-bottom:0}
+/* Four chips and a practice name do not fit on one line of a 390px phone:
+   the name gets squeezed to three pixels and wraps down eight lines. The
+   chips go underneath instead, where they have the width to stay on one. */
+.qrow.stack{flex-direction:column;gap:var(--s2)}
+.qrow.stack .chips{display:flex;flex-wrap:wrap;gap:4px}
+button.qrow:hover,a.qrow:hover,div.qrow[role=button]:hover{background:#FAFBF9}
+div.qrow[role=button]{cursor:pointer}
+
+/* Keeping a thread unread, from the list. A word rather than an icon: there
+   is one of these per row and "Unread" cannot be misread, where an envelope
+   with a dot on it can. Held back until the row is hovered or focused on a
+   desk, so a list of ten threads is not a list of ten buttons; always there
+   on a phone, where there is no hover to reveal it with. */
+.keepunread{display:block;margin-top:4px;padding:2px 6px;font-size:11.5px;
+  font-weight:600;letter-spacing:.02em;text-transform:uppercase;
+  color:var(--muted);background:none;border:1px solid var(--border);
+  border-radius:var(--r-sm);opacity:0;transition:opacity .12s ease}
+.qrow:hover .keepunread,.keepunread:focus-visible{opacity:1}
+.keepunread:hover{color:var(--text);border-color:var(--accent)}
+@media (hover:none){.keepunread{opacity:1}}
+
+/* A thread somebody chose to keep unread. The dot says "I am coming back to
+   this"; a number would claim that three things were said while they were
+   out, which is a different statement. */
+.chip.unread.dot{font-size:10px;line-height:1;padding:4px 6px}
+
+/* Taking a practice off somebody's call list, from the stuck row itself.
+   Sits inside a row that is a link, so it has to look like a control rather
+   than part of the sentence above it. */
+.liftasg{display:block;margin-top:5px;padding:3px 8px;font-size:11.5px;
+  font-weight:600;letter-spacing:.02em;color:var(--muted);background:var(--bg);
+  border:1px solid var(--border);border-radius:var(--r-sm);white-space:nowrap}
+.liftasg:hover{color:var(--text);border-color:var(--accent)}
+.liftasg:disabled{opacity:.5}
+@media (max-width:760px){.liftasg{min-height:var(--tap);padding:6px 10px;font-size:12.5px}}
+
+/* One person's whole overdue batch, undone in one go. Above the rows it
+   applies to, because it is about all of them. */
+.liftall{margin:0 0 var(--s2)}
+.liftall button{padding:6px 12px;font-size:13px;font-weight:600;
+  color:var(--text);background:var(--bg);border:1px solid var(--border);
+  border-radius:var(--r-sm);min-height:var(--tap)}
+.liftall button:hover{border-color:var(--accent)}
+.liftall button:disabled{opacity:.5}
+
+/* Picking people for a group conversation. */
+label.qrow.gpick{cursor:pointer;align-items:center}
+label.qrow.gpick input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+/* A row that happens to be a link is still a row: the whole thing is the
+   target, so it does not also need every word in it underlined and blue. */
+a.qrow,a.arow,a.nrow{color:inherit;text-decoration:none}
+a.qrow:hover .nm strong,a.arow:hover .nm strong,a.nrow:hover .nm strong{
+  text-decoration:underline}
+.qrow .nm{flex:1;min-width:0}
+.qrow .nm strong{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.qrow .nm .where{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.qrow .tel{font-size:13.5px;white-space:nowrap;color:var(--accent);padding-top:2px}
+
+.vrow{background:var(--raised);border:1px solid var(--border);border-radius:var(--r);
+  padding:var(--s3) var(--s4);margin-bottom:var(--s2);box-shadow:var(--sh-1)}
+.vrow strong{font-size:15.5px;font-weight:600}
+.vrow p{margin:var(--s2) 0 0;font-size:13.5px;color:var(--text-2)}
+
+/* Tables. Numbers to the right with their headers above them, and a header
+   that stays put while the body scrolls. */
+table.grid{width:100%;border-collapse:separate;border-spacing:0;background:var(--raised);
+  border:1px solid var(--border);border-radius:var(--r);overflow:hidden;font-size:14px;
+  box-shadow:var(--sh-1)}
+table.grid th{text-align:left;padding:10px var(--s3);background:#FAFBF9;
+  border-bottom:1px solid var(--border);font-family:var(--sans);font-size:13px;
+  font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);
+  position:sticky;top:0;z-index:2;white-space:nowrap}
+table.grid td{padding:10px var(--s3);border-bottom:1px solid var(--border);
+  vertical-align:middle}
+table.grid tr:last-child td{border-bottom:0}
+table.grid td.num,table.grid th.num{text-align:right}
+table.grid select{min-height:34px;padding:2px 6px}
+/* A bare <select> dropped into a page with no component class around it is
+   23px tall — fiddly with a mouse and a miss with a thumb. The phone floor is
+   set with the rest of the field rules at the bottom of this file. */
+select,input[type="date"],input[type="datetime-local"],input[type="time"]{min-height:34px}
+/* What preceded a referral: the chip and who, on one line. */
+.aft{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+table.grid tbody tr:hover td{background:#FAFBF9}
+table.grid tbody tr.is-today td{background:var(--accent-bg)}
+table.grid td.wrap{white-space:normal}
+
+/* Search, and one button for the rest. */
+.searchbar{display:flex;gap:var(--s2);margin:0 0 var(--s3)}
+.searchbar input{flex:1;min-width:0;background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:0 var(--s3);min-height:var(--tap);font-size:15px}
+.searchbar .btn{flex:none;min-height:var(--tap)}
+/* What the filters are set to, each one removable. */
+.filterchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 var(--s4)}
+.filterchips:empty{display:none}
+.fchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--accent-line);
+  background:var(--accent-bg);color:var(--accent);border-radius:var(--r-pill);
+  padding:5px 10px;font-size:13px;font-weight:500;min-height:32px}
+.fchip:hover{border-color:var(--accent)}
+.fchip span{font-size:15px;line-height:1;opacity:.7}
+
+/* The call-back presets. A row of one-tap answers over the two boxes they
+   fill, so "we're at lunch" is a tap and "the third Tuesday" is still typed. */
+.whenpick{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.whenpick .fchip{cursor:pointer}
+.whenpick .fchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.filters{display:flex;gap:var(--s2);margin:0 0 var(--s4);flex-wrap:wrap}
+.filters input,.filters select{background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:0 var(--s3);min-height:40px;font-size:15px}
+.filters input{flex:1;min-width:180px}
+
+.empty{border:1px dashed var(--border);border-radius:var(--r);padding:var(--s7) var(--s5);
+  text-align:center;background:rgba(255,255,255,.55)}
+.empty p{margin:0 0 var(--s3);color:var(--muted);font-size:15px}
+.empty p:last-child{margin:0}
+
+.toast{position:fixed;left:50%;bottom:calc(var(--s6) + env(safe-area-inset-bottom));
+  transform:translateX(-50%);background:var(--text);color:var(--surface);
+  padding:11px var(--s4);border-radius:var(--r-pill);font-size:14px;z-index:120;
+  box-shadow:var(--sh-3);max-width:92vw;text-align:center}
+.toast[hidden]{display:none}
+
+/* Notes: the four things a screen can tell you about itself. */
+.note{background:var(--warning-bg);border:1px solid var(--warning-line);
+  border-radius:var(--r-sm);padding:10px var(--s3);font-size:13.5px;
+  margin:0 0 var(--s4);color:#5E4A08;line-height:1.5}
+.err{background:var(--danger-bg);border:1px solid var(--danger-line);
+  border-radius:var(--r-sm);padding:10px var(--s3);font-size:13.5px;
+  margin:0 0 var(--s4);color:#8A1228;line-height:1.5}
+.ok{background:var(--success-bg);border:1px solid var(--success-line);
+  border-radius:var(--r-sm);padding:10px var(--s3);font-size:13.5px;
+  margin:0 0 var(--s4);color:#06513E;line-height:1.5}
+.alertrow{border:1px solid var(--border);border-radius:var(--r);
+  padding:10px var(--s3);margin:0 0 var(--s4);background:var(--raised)}
+.alertrow p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
+.alertrow-b{display:flex;gap:var(--s2);flex-wrap:wrap;margin-top:10px}
+/* The same box, when what it holds is something to go and fix rather than
+   something to know. */
+.alertrow.is-warn{border-color:var(--danger-line,var(--border-strong))}
+.alertrow.is-warn p strong{color:var(--text)}
+.looselist{list-style:none;margin:8px 0 6px;padding:0;display:flex;
+  flex-direction:column;gap:5px}
+.looselist li{font-size:13.5px;line-height:1.45}
+
+/* A bottom sheet on a phone, a dialog on a desk. One component. */
+/* Above everything, because a sheet is modal.
+   It was 100, under the map's own bottom panel at 500 — so opening More on
+   the map put the sheet up and left "Today" sitting on top of it, covering
+   the bottom third of a list somebody was trying to read. A scrim that
+   anything can punch through is not a scrim. */
+.scrim{position:fixed;inset:0;background:rgba(21,23,27,.46);z-index:600;display:flex;
+  align-items:flex-end;justify-content:center}
+.scrim[hidden]{display:none}
+.sheet{background:var(--surface);width:100%;max-width:580px;max-height:92vh;overflow:auto;
+  border-radius:var(--r-lg) var(--r-lg) 0 0;padding:var(--s5) var(--s5) var(--s6);
+  animation:rise .18s ease-out;box-shadow:var(--sh-3)}
+@keyframes rise{from{transform:translateY(16px);opacity:.4}to{transform:none;opacity:1}}
+@media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:var(--r-lg);animation:none}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sheet h3{margin:2px 0 var(--s1);font-size:20px;letter-spacing:-.02em;line-height:1.25}
+.sheet-actions{display:flex;gap:var(--s2);margin-top:var(--s4);flex-wrap:wrap}
+.sheet-actions .btn{flex:1;min-width:120px}
+
+/* The way out of a long form, pinned to the bottom of the sheet it belongs
+   to. The debrief is a screen and a half of questions and "Finish" was at the
+   end of it, which is the one place a rep standing in a car park will not
+   look. The way back is a text link: it is the rarer choice and it should not
+   look like the one you are being asked to make. */
+.sheetfoot{position:sticky;bottom:calc(var(--s6) * -1);z-index:3;display:flex;
+  flex-direction:column;align-items:center;gap:var(--s2);
+  margin:var(--s5) calc(var(--s5) * -1) calc(var(--s6) * -1);
+  padding:var(--s3) var(--s5) calc(var(--s4) + env(safe-area-inset-bottom));
+  background:linear-gradient(to bottom,rgba(244,246,243,0),var(--surface) 22%)}
+.sheetfoot .btn{width:100%}
+
+/* A form field: label above, one hint line under, never both a placeholder
+   and a hint saying the same thing. */
+/* .f rather than label.f: a question answered by tapping is a <div>, not a
+   <label>, and it is still a field and still looks like one. */
+.f{display:block;margin:0 0 var(--s4)}
+.f > .eyebrow{display:block;margin-bottom:5px;color:var(--text);font-weight:550}
+.f select,.f input:not([type="checkbox"]):not([type="radio"]),.f textarea{
+  width:100%;background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:9px var(--s3);font-size:15px;min-height:42px}
+.f select:focus,.f input:focus,.f textarea:focus{border-color:var(--accent)}
+
+/* Date fields have to be allowed to shrink.
+ *
+ * iOS renders <input type="date"> at an intrinsic width wide enough for its
+ * own idea of a formatted date plus the picker control — about 180px before
+ * padding. A flex or grid item defaults to min-width:auto, which means "never
+ * narrower than your content", so on a 390px phone the field refused to come
+ * down to its share of the row and pushed itself off the right edge of the
+ * screen. width:100% above does not help: it is 100% of a label that is
+ * already too wide.
+ *
+ * So: let the item shrink, and let the input shrink inside it. Applied to
+ * every field rather than the two that were reported, because there are
+ * fourteen date inputs in here and the next one added would have done it
+ * again. */
+.frow > *, .sched-grid > *, .filters > *{min-width:0}
+.f input[type="date"], .f input[type="datetime-local"], .f input[type="time"]{
+  min-width:0;max-width:100%}
+
+/* And on a phone, a date field gets the row to itself.
+ *
+ * The rule above is the correct fix and is not, on its own, a provable one:
+ * the overflow only happens in iOS Safari, and a headless Chromium renders
+ * date inputs narrow enough that it never reproduces — measuring the fix
+ * there says "all inside" whether the rule is present or not. Shipping on
+ * that measurement is how the bottom bar took five rounds.
+ *
+ * So this does not rely on the input agreeing to shrink. On a phone it gets
+ * the full width, which it very nearly needed anyway: two columns leave
+ * around 200px for a control that wants to print "Nov 30, 2026" and a
+ * picker. Two columns there was always tight; one is simply better.
+ *
+ * The breakpoint is 560px, not the 430px it started at. The phone this was
+ * reported from reports a 518px window — display zoom makes the CSS viewport
+ * wider than the 440pt screen — so a breakpoint picked from the hardware
+ * size would have missed the only device known to have the problem. */
+.fdate{flex:1 1 150px}
+@media (max-width:560px){
+  .frow > .f:has(input[type="date"]),
+  .sched-grid > .f:has(input[type="date"]),
+  .frow > .fdate{grid-column:1 / -1;flex:1 1 100%}
+}
+.f textarea{min-height:76px;resize:vertical;font-family:var(--sans);line-height:1.5}
+/* One hint per field, under the label, never also repeated as a placeholder. */
+.f > .hint{display:block;font-size:13px;color:var(--muted);margin:-2px 0 7px;
+  line-height:1.45;font-weight:400}
+label.cb{display:flex;gap:10px;align-items:flex-start;margin:0 0 var(--s4);
+  font-size:14px;min-height:var(--tap);padding:var(--s1) 0}
+label.cb input{margin-top:4px;flex-shrink:0;width:20px;height:20px}
+
+/* Figures. One row of tiles; the number is the point, the label explains it. */
+.stats{display:flex;border:1px solid var(--border);border-radius:var(--r);
+  background:var(--raised);overflow:hidden;margin:0 0 var(--s5);flex-wrap:wrap;
+  box-shadow:var(--sh-1)}
+.stats > div{flex:1;min-width:130px;padding:var(--s3) var(--s4);
+  border-right:1px solid var(--border)}
+.stats > div:last-child{border-right:0}
+.stats b{display:block;font-size:22px;font-weight:650;letter-spacing:-.025em;
+  line-height:1.15}
+.stats .eyebrow{display:block;margin-top:2px}
+
+.bar{height:7px;background:var(--sunken);border-radius:var(--r-pill);overflow:hidden;
+  margin-top:var(--s1)}
+.bar > i{display:block;height:100%;background:var(--accent);border-radius:var(--r-pill)}
+
+/* A figure against a target, which is a different thing from a figure: it
+   needs the line you are trying to reach drawn on it. */
+.bar2{position:relative;height:12px;background:var(--sunken);
+  border-radius:var(--r-pill);overflow:hidden;margin:var(--s2) 0 var(--s1)}
+.bar2 > i{display:block;height:100%;background:var(--accent);border-radius:var(--r-pill)}
+.bar2.is-ahead > i{background:var(--success)}
+.bar2.is-behind > i{background:var(--warning)}
+.bar2 > .tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);
+  border-radius:1px}
+.bar2-l{display:flex;justify-content:space-between;gap:var(--s3);font-size:13px;
+  color:var(--muted)}
+.bar2-n{font-size:22px;font-weight:650;letter-spacing:-.025em}
+
+/* --- 7. screens -------------------------------------------------------- */
+
+/* sign-in */
+.auth{max-width:400px;margin:9vh auto;padding:0 var(--s5)}
+.auth .card{padding:var(--s6) var(--s5);box-shadow:var(--sh-2)}
+.auth h1{font-size:24px;margin:0 0 var(--s1);letter-spacing:-.025em;font-weight:650}
+/* Same treatment as the header's, scaled to the bigger wordmark on the
+   sign-in, invite and not-found pages. */
+.auth h1 small{font-size:13px;font-weight:550;letter-spacing:0;color:var(--muted);
+  margin-left:6px;vertical-align:3px}
+.auth h1 span{color:var(--accent)}
+.auth .sub{margin-bottom:var(--s5)}
+
+/* ---- the rep's route ---- */
+
+/* The day as a spine: one line down the left, a node per stop, the travel
+   time between them. */
+.spine{position:relative;margin:0;padding:0;list-style:none}
+.spine::before{content:"";position:absolute;left:19px;top:22px;bottom:22px;width:2px;
+  background:var(--border)}
+.stop{position:relative;padding-left:54px}
+.node{position:absolute;left:0;top:12px;width:40px;height:40px;border-radius:50%;
+  background:var(--raised);border:2px solid var(--border-strong);display:flex;
+  align-items:center;justify-content:center;font-size:14px;font-weight:650;
+  color:var(--muted);z-index:2}
+.stop.is-now .node{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.stop.is-done .node{background:var(--success);border-color:var(--success);color:#fff}
+.stop.is-skip .node{border-color:var(--border-strong);color:var(--muted);border-style:dashed}
+.stop.is-done .card{background:#FBFCFA}
+.stop.is-done .card h3,.stop.is-skip .card h3{color:var(--muted)}
+.stop.is-skip .card{background:#FBFCFA}
+.stop.is-now > .card{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.seg{position:relative;padding-left:54px;height:26px}
+.seg span{position:relative;top:3px;display:inline-block;background:var(--surface);
+  padding:0 var(--s2) 0 0;font-size:13px;color:var(--muted);margin-left:-38px}
+.basebar{display:flex;align-items:center;gap:10px;padding-left:54px;font-size:13px;
+  font-weight:550;color:var(--muted);position:relative;min-height:24px}
+.basebar::before{content:"";position:absolute;left:14px;top:6px;width:12px;height:12px;
+  border-radius:50%;background:var(--accent)}
+
+/* Handing one practice to somebody, on the practice sheet. Boxed so it reads
+   as an action rather than another field in the form above it. */
+.assign1{margin:16px 0;padding:12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface-2,transparent)}
+.assign1>.eyebrow{display:block;margin-bottom:8px}
+.assign1 .footnote{margin:8px 0 0}
+
+/* Foldable dashboard sections. The section's own heading is the summary, so
+   the page reads the same open or shut; the marker sits to its right rather
+   than pushing the heading off its left margin. */
+.dashfold{margin:0}
+.dashfold>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:var(--s2)}
+.dashfold>summary::-webkit-details-marker{display:none}
+.dashfold>summary h2{margin-bottom:0}
+.dashfold>summary::after{content:"\25BE";font-size:11px;color:var(--muted);
+  transition:transform .15s ease;transform:rotate(-90deg)}
+.dashfold[open]>summary::after{transform:none}
+.dashfold>summary:hover h2{color:var(--accent)}
+.dashfold-body{padding-top:var(--s3)}
+
+/* Where a day finished, on the manager's replay map. Square against the
+   start pin's triangle, so the two read as a pair at a glance. */
+.endpin{display:block;width:22px;height:22px;line-height:22px;text-align:center;
+  font-size:13px;color:#fff;background:var(--ink);border:2px solid #fff;
+  border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+
+/* The end of a rep's day. Sits where the drive-home leg used to, aligned to
+   the same rail the stop markers run down, so it reads as the last thing on
+   the route rather than a control bolted underneath it. */
+.endday{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;
+  padding-left:40px;margin-top:var(--s3)}
+.endday .sub{flex:1 1 180px;margin:0}
+
+/* The thank-you. Deliberately plain: a tick, the sentence, and a way out. */
+.thanks{text-align:center;padding:var(--s2) 0}
+.thanks p{font-size:16px;line-height:1.55;margin:0 0 var(--s3)}
+.thanks .sub{font-size:14px}
+.thanks .sheet-actions{justify-content:center}
+.thanks-mark{width:44px;height:44px;margin:0 auto var(--s4);border-radius:50%;
+  display:grid;place-items:center;font-size:22px;font-weight:600;
+  color:#fff;background:var(--accent)}
+
+.why{display:flex;align-items:center;gap:7px;margin-top:var(--s2);font-size:13px;
+  color:var(--danger)}
+.why.ok{color:var(--muted)}
+.opp{margin-top:var(--s2);font-size:13.5px;color:var(--text-2);line-height:1.5}
+
+/* Up next, en route, arrived. */
+.upnext{background:var(--raised);border:1px solid var(--accent);border-radius:var(--r);
+  padding:var(--s4);margin:0 0 var(--s5);box-shadow:0 0 0 3px var(--accent-bg)}
+.upnext h3{margin:var(--s1) 0 0;font-size:20px;letter-spacing:-.02em;line-height:1.25}
+.enroute{background:var(--raised);border:1px solid var(--border);border-radius:var(--r);
+  padding:var(--s5) var(--s4);box-shadow:var(--sh-1)}
+
+/* The number a driver glances at, and nothing else that size on the screen. */
+.etabox{margin:var(--s5) 0 var(--s3)}
+.etamain{display:flex;align-items:baseline;gap:var(--s2)}
+.etamain b{font-size:52px;font-weight:650;letter-spacing:-.04em;line-height:.95}
+.etamain .u{font-size:19px;font-weight:600;color:var(--muted);letter-spacing:-.01em}
+.etaside{font-size:14px;color:var(--muted);margin-top:6px}
+.etabox .bar{margin-top:var(--s3);height:8px}
+
+/* How far through the day. Replaces three tiles that said the same thing in
+   more room: done out of total, miles, driving time. */
+.prog{margin:0 0 var(--s5)}
+.prog .bar{height:6px;margin-top:6px}
+.prog span{font-size:13.5px;color:var(--muted);font-weight:550}
+
+/* One stop in the day. The whole row opens the practice, so there is no
+   "Details" button competing with the two that actually do something. */
+.stoprow{display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"name chev" "where chev" "tags chev" "why why" "opp opp";
+  gap:2px var(--s2);width:100%;text-align:left;background:none;border:0;
+  padding:0;align-items:center;min-height:var(--tap)}
+.stoprow .sname{grid-area:name;font-size:16px;font-weight:600;letter-spacing:-.015em;
+  line-height:1.3}
+.stoprow .swhere{grid-area:where;font-size:13.5px;color:var(--muted)}
+.stoprow .tags{grid-area:tags;margin-top:5px}
+.stoprow .opp{grid-area:opp;margin-top:7px;font-size:13.5px;color:var(--text-2);
+  line-height:1.45}
+/* Why this stop is on the day — carried over from a day that missed it, or
+   never reached by a caller. Its own line under the tags, because it
+   explains the tag above it rather than competing with the address. */
+.stoprow .swhy{grid-area:why;margin-top:4px;font-size:13.5px;color:var(--muted)}
+.stoprow .chev{grid-area:chev;color:var(--muted);font-size:22px;
+  line-height:1;align-self:center}
+.stoprow:hover .sname{text-decoration:underline}
+.stop.is-done .stoprow .sname,.stop.is-skip .stoprow .sname{color:var(--muted);font-weight:550}
+.stop.is-done .stoprow .opp,.stop.is-skip .stoprow .opp{display:none}
+
+/* ---- the encounter ---- */
+.encounter{background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r);padding:var(--s4);box-shadow:var(--sh-1);
+  padding-bottom:var(--s4)}
+.enc-head{display:flex;justify-content:space-between;align-items:flex-start;
+  gap:var(--s4);padding-bottom:var(--s4);border-bottom:1px solid var(--border)}
+.clock{text-align:right;flex-shrink:0}
+.clock b{display:block;font-size:28px;font-weight:650;letter-spacing:-.03em;
+  line-height:1;color:var(--accent)}
+
+/* A section of the talk track, open or shut. The ones about this practice's
+   own therapy lines start open; the general ones start shut, because a rep
+   standing in a doorway should not have to scroll past nine headings. */
+.tt-sec{margin:var(--s4) 0 0;border:1px solid var(--border);border-radius:var(--r);
+  background:var(--raised);overflow:hidden}
+.tt-sec > summary{cursor:pointer;list-style:none;padding:11px var(--s3);
+  display:flex;align-items:center;gap:var(--s2);min-height:var(--tap);
+  font-size:15px;font-weight:600;letter-spacing:-.01em;background:#FAFBF9}
+.tt-sec > summary::-webkit-details-marker{display:none}
+.tt-sec > summary::after{content:"";margin-left:auto;width:9px;height:9px;flex:none;
+  border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);
+  transform:rotate(45deg) translateY(-2px);transition:transform .14s ease}
+.tt-sec[open] > summary::after{transform:rotate(-135deg) translateY(-2px)}
+.tt-sec > summary .tt-n{font-size:13px;font-weight:550;color:var(--muted)}
+.tt-sec > summary .tt-n.all{color:var(--success)}
+.tt-body{padding:var(--s2) var(--s3) var(--s3)}
+.tt-item{display:flex;gap:var(--s3);align-items:flex-start;padding:11px var(--s3);
+  margin:0 0 6px;border:1px solid var(--border);border-radius:var(--r-sm);
+  background:var(--raised);cursor:pointer;min-height:var(--tap)}
+.tt-item:last-child{margin-bottom:0}
+.tt-item:hover{border-color:var(--border-strong)}
+.tt-item.on{background:var(--success-bg);border-color:var(--success-line)}
+.tt-item input{margin-top:2px;flex-shrink:0;width:21px;height:21px;accent-color:var(--success)}
+.tt-item b{font-weight:550;font-size:15.5px;display:block;line-height:1.35}
+.tt-item.on b{text-decoration:line-through;text-decoration-color:rgba(11,101,82,.42)}
+.tt-item small{display:block;color:var(--muted);font-size:13.5px;margin-top:3px;
+  line-height:1.45}
+
+/* The clock and the way out, pinned to the bottom. Before this a rep had to
+   scroll past the whole checklist to find "end the encounter". */
+.encfoot{position:sticky;bottom:0;z-index:10;display:flex;align-items:center;
+  gap:var(--s3);margin:var(--s4) calc(var(--s4) * -1) calc(var(--s4) * -1);
+  padding:var(--s3) var(--s4);background:var(--raised);
+  border-top:1px solid var(--border)}
+.encfoot .clock{text-align:left}
+.encfoot .clock b{font-size:24px}
+.encfoot .btn{margin-left:auto;flex:1;max-width:260px}
+/* Two ways out rather than one, so they stack and both get the full width.
+   "Couldn't get in" is a real outcome, not a cancel, and burying it behind
+   the debrief is what produced four-minute "visits" with a write-up. */
+.encfoot:has(.btn + .btn){flex-direction:column;align-items:stretch}
+.encfoot:has(.btn + .btn) .btn{margin-left:0;max-width:none}
+
+/* The clock, its own block above the cards rather than a number in the
+   footer. It is the thing that decides whether the visit counted, and the
+   rule sits next to it where a rep reads it on the way in. */
+.enctimer{display:flex;justify-content:space-between;align-items:center;
+  gap:var(--s4);margin:var(--s4) calc(var(--s4) * -1);
+  padding:var(--s3) var(--s4);background:var(--ink,#13171A);color:#fff}
+.enctimer .eyebrow{display:block;color:rgba(255,255,255,.72)}
+.enctimer b{font-size:28px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.enctimer p{margin:0;max-width:46%;text-align:right;font-size:13px;
+  color:rgba(255,255,255,.72);line-height:1.4}
+
+/* A cheat sheet, or the card saying nobody has written one. Five answers,
+   nothing to tick: the checklist this replaced turned the conversation into
+   a form to get through. */
+.cs{margin-top:var(--s3);padding:var(--s4)}
+.cs .eyebrow{display:block;margin-bottom:var(--s2);text-transform:uppercase;
+  letter-spacing:.04em}
+.cs-row{margin:0 0 7px;font-size:14.5px;line-height:1.5}
+.cs-row:last-child{margin-bottom:0}
+.cs-row b{font-weight:600}
+.cs-empty .sub{margin:0;color:var(--muted)}
+
+/* ---- the debrief ---- */
+
+/* The answer the app acts on, asked first and asked big. Four buttons, not a
+   dropdown: a dropdown on a phone is two taps, a scroll and a guess. */
+.outs{display:grid;gap:var(--s2);margin:0 0 var(--s4)}
+.out{display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+  text-align:left;padding:var(--s3) var(--s4);min-height:var(--tap);
+  border:1px solid var(--border);border-radius:var(--r);background:var(--raised);
+  font-size:15.5px;font-weight:550;color:var(--text);width:100%}
+.out:hover{border-color:var(--border-strong)}
+.out small{font-size:13px;font-weight:400;color:var(--muted);line-height:1.4}
+.out.on{border-color:var(--accent);background:var(--accent-bg);
+  box-shadow:0 0 0 2px var(--accent-bg)}
+.out.on small{color:var(--accent)}
+/* Three answers side by side where they are one word each. */
+.outs.triple{grid-template-columns:repeat(3,1fr)}
+/* Four answers in a 2×2, which is what fits a phone held in one hand
+   without the labels wrapping. See the debrief in route.js. */
+.outs.pair{grid-template-columns:repeat(2,1fr)}
+.outs.pair .out{align-items:center;text-align:center}
+/* A question that must be answered says so once, next to its label, rather
+   than being discovered by pressing Save. */
+.eyebrow.req::after{content:" *";color:var(--danger)}
+.outs.triple .out{align-items:center;text-align:center;font-size:15px}
+
+/* ---- the map ---- */
+.maplayout{display:grid;grid-template-columns:1fr 300px;gap:var(--s4);align-items:start}
+@media (max-width:900px){.maplayout{grid-template-columns:1fr}}
+/* isolation:isolate is load-bearing. Leaflet gives its own panes z-index 200
+   to 700, and #map is position:relative with z-index:auto, so those panes
+   join the ROOT stacking context — map tiles at 400 paint over the bottom tab
+   bar at 90. On a desk the map is short and never reaches it; on a phone the
+   map ends exactly where the bar is, so the bar vanished under the tiles.
+   That is the "can't see the bottom for selecting reps" complaint, and it
+   survived the geometry fix because the geometry was never wrong: the bar was
+   in the right place and painted underneath. Isolating keeps every pane
+   inside the box, and z-index:0 keeps the box below the app's own chrome. */
+#map{height:560px;border:1px solid var(--border);border-radius:var(--r);
+  background:#E8EBE6;position:relative;z-index:0;isolation:isolate}
+.leaflet-container{font-family:var(--sans);border-radius:var(--r)}
+/* Leaflet's own credit line. It has to be there — every tile provider's terms
+   require it — so it is ours to make readable: its default is 12px in a blue
+   that sits at 4.1:1 on a pale map. */
+.leaflet-control-attribution,.leaflet-control-attribution a{font-size:13px;color:var(--muted)}
+.leaflet-control-attribution a{text-decoration:underline}
+.mappanel{background:var(--raised);border:1px solid var(--border);border-radius:var(--r);
+  padding:var(--s3) var(--s4);max-height:560px;overflow:auto;box-shadow:var(--sh-1)}
+@media (max-width:900px){.mappanel{max-height:none}}
+.mappanel > .eyebrow{display:block;margin:0 0 var(--s2)}
+.panel-select{width:100%;background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:8px 10px;font-size:14px;margin-top:var(--s1);
+  min-height:40px}
+
+/* The tiles failed to load. A small badge on the map rather than a paragraph
+   above it: the fix lives under Manage, and this is a caption, not news. */
+.mapbadge{position:absolute;left:var(--s3);bottom:var(--s3);z-index:450;
+  background:var(--warning-bg);border:1px solid var(--warning-line);
+  color:#5E4A08;border-radius:var(--r-sm);padding:6px 10px;font-size:13px;
+  max-width:min(320px,70%);box-shadow:var(--sh-1);line-height:1.4}
+/* The badge can hold more than one notice. Stacked, with a rule between them,
+   because two sentences run together read as one confused sentence. */
+.mapbadge > span{display:block}
+.mapbadge > span + span{margin-top:5px;padding-top:5px;
+  border-top:1px solid var(--warning-line)}
+.mapwrap{position:relative}
+/* Over the map, not under it: a message about a map that did not draw has to
+   be where the map would have been, or it reads as a note about something
+   else entirely. */
+.mapdown{position:absolute;inset:0;z-index:460;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:var(--s3);text-align:center;
+  background:var(--raised);border:1px solid var(--border);border-radius:var(--r);
+  padding:var(--s4)}
+.mapdown p{margin:0;max-width:34ch;color:var(--muted)}
+.mapdown p strong{color:var(--ink);font-weight:600}
+
+.repcard{display:block;width:100%;text-align:left;background:var(--raised);
+  border:1px solid var(--border);border-radius:var(--r);padding:10px var(--s3);
+  margin:0 0 7px;min-height:var(--tap)}
+.repcard:hover{background:#FAFBF9}
+.repcard.on{border-color:var(--accent);background:var(--accent-bg)}
+.repcard-top{display:flex;align-items:center;gap:7px}
+.repcard-top strong{font-size:15px;font-weight:600;flex:1;min-width:0}
+.repcard-sub{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.repdot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+.mapmodes{display:flex;gap:var(--s2);flex-wrap:wrap}
+.mapmodes button{background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r-pill);padding:7px 14px;font-size:14px;font-weight:500;
+  color:var(--muted);min-height:38px}
+.mapmodes button:hover{border-color:var(--border-strong);color:var(--text)}
+.mapmodes button[aria-current="true"],.mapmodes button[aria-current="page"]{
+  background:var(--text);border-color:var(--text);color:var(--surface);font-weight:600}
+
+/* A rep's position, drawn the way a phone draws yours: a solid dot inside a
+   halo that breathes while the fix is fresh. When it goes stale the pulse
+   stops, which is the point — a still ring means old information. */
+.reploc{position:relative;width:52px;height:52px}
+.reploc-ring{position:absolute;inset:0;border-radius:50%;background:var(--loc);
+  opacity:.22;animation:locpulse 2.4s ease-out infinite}
+.reploc-dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:30px;height:30px;border-radius:50%;background:var(--loc);color:#fff;
+  border:2.5px solid #fff;font:650 13px/25px var(--sans);text-align:center;
+  box-shadow:0 1px 5px rgba(0,0,0,.4)}
+.reploc.is-stale .reploc-ring{animation:none;opacity:.12}
+.reploc.is-stale .reploc-dot{opacity:.6}
+@keyframes locpulse{
+  0%{transform:scale(.45);opacity:.38}
+  70%{transform:scale(1);opacity:.06}
+  100%{transform:scale(1);opacity:0}
+}
+@media (prefers-reduced-motion:reduce){.reploc-ring{animation:none;opacity:.2}}
+
+.stopnum{width:26px;height:26px;border-radius:50%;background:var(--raised);
+  border:2px solid var(--text);color:var(--text);font:650 13px/22px var(--sans);
+  text-align:center;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.stopnum.is-done{background:var(--success);border-color:var(--success);color:#fff}
+.legend{display:flex;gap:var(--s3);flex-wrap:wrap;align-items:center;margin:var(--s2) 0 0;
+  font-size:13px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:11px;height:11px;border-radius:50%;display:inline-block;
+  border:1px solid rgba(0,0,0,.25)}
+.legend .swatch{display:inline-block;width:3px;height:13px;border-radius:2px;
+  vertical-align:-2px;margin-right:7px;border:0}
+.legend .swatch.lead{background:var(--success)}
+.legend .swatch.maybe{background:var(--warning)}
+.legend .sep{color:var(--border)}
+.pin-pop h4{margin:0 0 3px;font-size:15.5px;letter-spacing:-.015em}
+.pin-pop p{margin:0;font-size:13.5px;color:var(--muted)}
+.pin-pop .pop-tags{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 0}
+/* The practices inside a cluster, listed when its circle is opened.
+   Scrolls inside the popup rather than growing it: a dense group runs to
+   twelve, and a popup that tall on a phone covers the map it is describing
+   and pushes its own assign control off the bottom. */
+.clu-who{margin:4px 0 0 !important;font-weight:600;color:var(--ink) !important}
+.clu-list{list-style:none;margin:8px 0 0;padding:0;max-height:168px;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;border-top:1px solid var(--border)}
+.clu-list li{display:flex;flex-direction:column;gap:1px;padding:6px 0;
+  border-bottom:1px solid var(--border)}
+.clu-list li:last-child{border-bottom:0}
+.clu-name{font-size:13.5px;font-weight:600;line-height:1.25}
+.clu-meta{font-size:12px;color:var(--muted)}
+/* Due shows as a mark against the name, not colour alone — the circles on
+   this map already use colour for coverage and a second meaning for it here
+   would be read as the first. */
+.clu-list li.due .clu-name::before{content:"• ";color:var(--danger);font-weight:700}
+.clu-list li.due .clu-meta{color:var(--danger)}
+.pin-pop button{margin-top:var(--s2)}
+
+/* ---- the day replay ---- */
+.tl{position:relative;margin:0;padding:0;list-style:none}
+.tl::before{content:"";position:absolute;left:73px;top:10px;bottom:10px;width:2px;
+  background:var(--border)}
+.tl li{position:relative;display:flex;gap:var(--s4);padding:0 0 var(--s1)}
+.tl .tm{width:62px;flex-shrink:0;text-align:right;font-size:13px;color:var(--muted);
+  padding-top:var(--s3)}
+.tl .dot{position:absolute;left:68px;top:15px;width:12px;height:12px;border-radius:50%;
+  background:var(--raised);border:2px solid var(--border);z-index:2}
+.tl li.ev-arrive .dot{border-color:var(--accent);background:var(--accent)}
+.tl li.ev-encounter .dot{border-color:var(--success);background:var(--success)}
+.tl li.ev-drive .dot{border-color:var(--border-strong);background:var(--surface)}
+.tl li.ev-skip .dot{border-color:var(--danger);background:var(--surface);border-style:dashed}
+.tl .what{flex:1;min-width:0;padding:var(--s2) 0 var(--s2) 22px}
+.tl .what b{font-weight:600;font-size:15px}
+.tl .what small{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.tl li.ev-drive .what{padding-top:6px;padding-bottom:6px}
+.tl li.ev-drive .what b{font-weight:400;color:var(--muted);font-size:13px}
+.tl .dbrief{background:#FAFBF9;border:1px solid var(--border);border-radius:var(--r-sm);
+  padding:10px var(--s3);margin:var(--s2) 0 0;font-size:13.5px}
+.tl .dbrief div{margin:0 0 var(--s1)}
+.tl .dbrief div:last-child{margin:0}
+.tl .dbrief b{font-weight:600}
+
+/* ---- schedule ---- */
+.sched-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:var(--s3);margin-bottom:var(--s1)}
+.dow,.daypick,.leadpick,.tabpick{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 var(--s3)}
+.dow label,.daypick label,.leadpick label,.tabpick label{display:flex;align-items:center;
+  gap:7px;border:1px solid var(--border);border-radius:var(--r-pill);
+  padding:7px var(--s3);cursor:pointer;background:var(--raised);font-size:14px;
+  min-height:38px}
+.dow label input,.daypick label input,.leadpick label input,.tabpick label input{margin:0}
+.dow label:has(input:checked),.daypick label.on,.tabpick label.on{
+  border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+.leadpick label.on.lp-lead{border-color:var(--success);background:var(--success-bg);
+  color:var(--success)}
+.leadpick label.on.lp-maybe{border-color:var(--warning);background:var(--warning-bg);
+  color:var(--warning)}
+.leadpick label.on.lp-dead{border-color:var(--danger);background:var(--danger-bg);
+  color:var(--danger)}
+.leadpick label.on.lp-none{border-color:var(--text);background:var(--sunken)}
+
+.wk{border:1px solid var(--border);border-radius:var(--r);background:var(--raised);
+  margin:0 0 var(--s3);overflow:hidden;box-shadow:var(--sh-1)}
+.wk > h4{margin:0;padding:10px var(--s4);background:#FAFBF9;
+  border-bottom:1px solid var(--border);font:600 14px/1.4 var(--sans);
+  letter-spacing:0;text-transform:none;color:var(--muted)}
+.dayrow{display:grid;grid-template-columns:140px 150px 70px 1fr auto;gap:var(--s3);
+  align-items:center;padding:10px var(--s4);border-bottom:1px solid var(--border);
+  font-size:13.5px}
+.dayrow:last-child{border-bottom:0}
+.dayrow:hover{background:#FCFDFB}
+.dayrow .dday{font-weight:600}
+.dayrow .dzone{color:var(--muted)}
+.dayrow .dstops{font-size:13px}
+.dayrow .dnames{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dayrow.is-past{opacity:.6}
+.dayrow.is-today{background:var(--accent-bg)}
+.dayrow details{grid-column:1/-1}
+.daylist{margin:6px 0 2px;padding:0 0 0 20px}
+.daylist li{margin:0 0 3px;font-size:13.5px}
+.done-note{background:var(--success-bg);border:1px solid var(--success-line);
+  border-radius:var(--r);padding:var(--s3) var(--s4)}
+.done-note p{margin:0;font-size:14px;color:var(--success)}
+
+/* ---- therapy weights ---- */
+.ther{display:grid;grid-template-columns:1fr 100px 180px;gap:var(--s3);align-items:center;
+  padding:var(--s2) 0;border-bottom:1px solid var(--border)}
+.ther:last-child{border-bottom:0}
+.ther .tname{font-size:14.5px}
+.ther .tmeta{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.ther input{width:100%}
+.ther .tbar{height:7px;border-radius:var(--r-pill);background:var(--accent-bg);overflow:hidden}
+.ther .tbar i{display:block;height:100%;background:var(--accent)}
+.ther.is-off .tname{opacity:.55}
+
+/* ---- what the phones established ---- */
+.leadline{font-size:14px;margin:0 0 6px;padding:0 0 6px;border-bottom:1px solid var(--border)}
+.leadline b{font-weight:650;color:var(--accent)}
+.intel{border:1px solid var(--border);border-left:3px solid var(--success);
+  background:var(--raised);border-radius:var(--r-sm);padding:10px var(--s3);
+  margin:var(--s3) 0 0;font-size:14px}
+.intel b{display:block;font-weight:550;letter-spacing:-.005em;line-height:1.4}
+.intel span{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.intel.fresh{border-left-color:var(--success)}
+.intel.stale{border-left-color:var(--warning)}
+.intel.none{border-left-color:var(--border-strong);background:#FAFBF9}
+.intel.none b{color:var(--muted);font-weight:500}
+.intel.compact{margin-top:var(--s2);padding:8px 10px;font-size:13.5px}
+/* The three facts a caller established, as a block rather than a sentence. */
+.intel dl{display:grid;grid-template-columns:auto 1fr;gap:3px var(--s3);margin:5px 0 0}
+.intel dt{font-size:13px;color:var(--muted)}
+.intel dd{margin:0;font-size:13.5px}
+
+/* A stop somebody is expecting the rep at. Green rather than amber: this is
+   the most certain stop of the day, not a caution. */
+.appt{border-left:3px solid var(--success);background:var(--success-bg);
+  border-radius:0 var(--r-sm) var(--r-sm) 0;padding:var(--s2) var(--s3);margin:var(--s2) 0}
+.appt b{display:block;font-size:14px;color:var(--success)}
+.appt span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+
+.oppbox{border:1px solid var(--border);background:var(--raised);border-radius:var(--r-sm);
+  padding:var(--s3);margin:0 0 var(--s4);font-size:13.5px}
+.oppbox ul{margin:var(--s2) 0 0;padding-left:18px;color:var(--text-2)}
+.geobox{border:1px solid var(--border);background:var(--raised);border-radius:var(--r-sm);
+  padding:10px var(--s3);margin:0 0 var(--s4);font-size:13px}
+.geo{font-size:13px;margin-top:var(--s2)}
+.geo.ok{color:var(--success)}
+.geo.bad{color:var(--danger)}
+.geo.none{color:var(--muted)}
+
+.roster{margin:var(--s2) 0 0;padding:0;list-style:none;border-top:1px solid var(--border);
+  max-height:300px;overflow:auto}
+/* The prescriber list is the one roster whose rows are tall: each prescriber
+   now carries a row per therapy line with its own destination bar, about
+   430px for three lines. The 300px cap was set when a prescriber was one
+   line, and under it you cannot see a single prescriber whole — worse, it is
+   a scroll box nested inside a scrolling sheet, which on a phone traps the
+   scroll. The sheet scrolls instead. A practice with thirty prescribers
+   makes a long sheet, which is what a long list should look like. */
+.roster.tall{max-height:none;overflow:visible}
+.roster li{padding:var(--s2) 0;border-bottom:1px solid var(--border);font-size:13.5px}
+.roster li.rel{background:#F7FAFF;margin:0 -6px;padding-left:6px;padding-right:6px}
+.roster small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.roster .send{display:block;font-size:13px;margin-top:2px;color:var(--accent)}
+.roster .send.full{color:var(--muted)}
+/* Somebody taken off the practice by hand. Still listed, so a wrong click can
+   be undone from where it was made, but visibly not part of the roster. */
+.roster li.gone{opacity:.55}
+.roster li.gone b{text-decoration:line-through}
+
+/* Two or three fields across, until they do not fit. A street address and a
+   phone number squeezed side by side on a 390px screen are two half-read
+   fields; wrapped, they are two readable ones. Each child carries its own
+   flex-basis, which is the width below which it drops to the next line. */
+.frow{display:flex;flex-wrap:wrap;gap:10px}
+
+/* Correcting a row in place: the actions, and the form they open. */
+.prow{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;margin-top:2px}
+.prow .link{padding:2px 0;min-height:28px;font-size:13.5px}
+.pedit{margin:var(--s2) 0 var(--s1);padding:var(--s2) var(--s3);
+  border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg)}
+.pedit .f{margin-bottom:var(--s2)}
+.pedit[hidden]{display:none}
+
+/* Why a practice ranks where it does. */
+.holders{margin:7px 0 0;padding-left:18px}
+.holders li{margin:2px 0;font-size:13.5px;color:var(--muted)}
+.holders b{font-weight:650}
+.hold-supplier{color:var(--success)}
+.hold-other_practice{color:var(--warning)}
+.hold-hospital,.hold-own_practice{color:var(--muted)}
+.hold-ours{color:var(--accent)}
+
+/* A lead is the one thing on these screens that means "go here", so it gets
+   the only green edge in the app. Nothing else may use it. */
+.is-lead > .card,.card.is-lead{border-left:3px solid var(--success)}
+.is-maybe > .card,.card.is-maybe{border-left:3px solid var(--warning)}
+.arow.is-lead,.qrow.is-lead{box-shadow:inset 3px 0 0 var(--success)}
+/* Already on somebody's route: still worth a visit, but no longer a decision
+   waiting on anyone. The marker goes quiet so the ones that are stand out. */
+.arow.is-lead.is-booked{box-shadow:inset 3px 0 0 var(--border-strong)}
+
+/* A list of things to pick one of — the routes a practice could join. Each is
+   a button the width of the sheet, because a sheet on a phone is a column and
+   anything narrower is a smaller target for no reason. */
+.rowlist{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s2)}
+.rowlist .rowbtn{display:flex;justify-content:flex-start;text-align:left;
+  width:100%;min-height:var(--tap);padding:var(--s3);height:auto}
+.rowlist .rowbtn strong{display:block;font-weight:600;font-size:15px}
+.rowlist .rowbtn small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.arow.is-maybe,.qrow.is-maybe{box-shadow:inset 3px 0 0 var(--warning)}
+.leadmark{color:var(--success);font-weight:650;display:block;font-size:13px;margin-top:2px}
+
+/* The priority of a practice, as a rank rather than a raw score. 816 and 529
+   are real numbers out of the scorer and they mean nothing to anybody reading
+   them: not out of a hundred, not comparable between weeks, and the one thing
+   they say — that this is above that — is what the ordering already says. No
+   screen prints the number any more. */
+.rank{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;
+  min-width:62px;text-align:right}
+.rank b{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.rank small{font-size:13px;color:var(--muted);white-space:nowrap}
+/* Where a practice stands, and when anybody was last there. */
+.sstat{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;
+  text-align:right;min-width:0}
+.sstat small{font-size:13px;color:var(--muted);white-space:nowrap}
+
+label.arow.asg{cursor:pointer}
+label.arow.asg input{margin:0;flex-shrink:0;width:20px;height:20px}
+.asg-go{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;margin-top:var(--s3)}
+.asg-go input[type=text],.asg-go #asgNote{flex:1;min-width:220px}
+.asg-go input,.asg-go select{background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:0 var(--s3);min-height:40px;font-size:15px}
+.asg-go #asgCount{margin-right:auto;font-size:13.5px}
+
+/* ---- the caller's dialer ---- */
+
+/* Same border, same heading, same chips as the rep's "up next" card: a
+   practice should look like the same practice whether you are about to ring it
+   or about to drive to it. */
+#dialer{background:var(--raised);border:1px solid var(--accent);border-radius:var(--r);
+  padding:var(--s4);margin:0 0 var(--s5);box-shadow:0 0 0 3px var(--accent-bg)}
+#dialer h3{margin:var(--s1) 0 0;font-size:21px;letter-spacing:-.02em;line-height:1.25}
+#dialer .meta{margin:3px 0 0}
+#dialer .opp{margin-top:var(--s2)}
+
+/* The number is the whole point of the screen, so it is the biggest thing on
+   it, and on a phone it dials. */
+.dial{display:flex;align-items:center;justify-content:center;gap:var(--s2);
+  margin:var(--s4) 0 0;padding:var(--s4) var(--s3);min-height:64px;
+  font-size:30px;font-weight:650;letter-spacing:-.025em;text-decoration:none;
+  color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-line);
+  border-radius:var(--r);font-variant-numeric:tabular-nums}
+.dial:hover{background:#DCE6FC}
+.dial.none{color:var(--muted);background:var(--sunken);border-color:var(--border);
+  font-size:17px;font-weight:550}
+
+/* What this practice still owes us, as chips: the reason this call is on the
+   list at all. */
+/* Every encounter, one line each. A table would wrap badly on a laptop and
+   be unreadable on a phone; three columns that can each give way is what a
+   long list of mixed visits and calls needs. */
+/* Somebody who can look but not touch — see readOnly() in common.js.
+   Anything marked .rw is a control that writes, and an owner is shown none
+   of them. A button that 403s when pressed reads as a broken app rather
+   than as a boundary, so it is not offered. This hides; the server is what
+   refuses. */
+body.is-readonly .rw{display:none !important}
+
+/* A handed task carries a button beside its row. The row stays a link to
+   the practice, so the two cannot be one element. */
+.furow-wrap{display:flex;align-items:center;gap:var(--s2)}
+.furow-wrap .furow{flex:1 1 auto;min-width:0}
+.furow-wrap .fudone{flex:0 0 auto}
+
+.loglist{margin-top:var(--s3);border-top:1px solid var(--border)}
+.lrow{display:flex;gap:var(--s3);align-items:baseline;padding:10px 2px;
+  border-bottom:1px solid var(--border)}
+.lrow .when{flex:0 0 150px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lrow .nm{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lrow .nm small{color:var(--muted);line-height:1.4}
+.lrow .tel{flex:0 0 auto;display:flex;gap:4px;align-items:center;flex-wrap:wrap;
+  justify-content:flex-end}
+@media (max-width:760px){
+  .lrow{flex-wrap:wrap;gap:var(--s2)}
+  .lrow .when{flex:1 0 100%}
+  .lrow .tel{flex:1 0 100%;justify-content:flex-start}
+}
+
+.asks{display:flex;flex-wrap:wrap;gap:5px;margin:var(--s3) 0 0}
+
+/* What kind of call this is at a practice too big to ring your way into.
+   A sentence rather than a chip: it is an instruction about how to spend the
+   next two minutes, not another fact about the practice. */
+.rline{margin:var(--s3) 0 0;padding:8px 10px;border-radius:var(--r2);
+  font-size:15px;line-height:1.45;border-left:3px solid var(--border)}
+.rline.hunt{background:var(--warning-bg);border-left-color:var(--warning);
+  border:1px solid var(--warning-line);border-left-width:3px}
+.rline.found{background:var(--success-bg);border-left-color:var(--success);
+  border:1px solid var(--success-line);border-left-width:3px}
+.answering .rline{display:none}
+
+/* One answer is the one you hope for and it gets the blue button; the three
+   that cover nearly every other call sit under it, equal to each other. */
+.outcomes{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);margin:var(--s2) 0 0}
+.answering .outcomes,.answering .dial-more,.answering .dial,
+.answering .tags,.answering .opp,.answering .intel,.answering .asks,
+.answering [data-out="reached"]{display:none}
+.oc{display:flex;align-items:center;justify-content:center;gap:7px;padding:var(--s3) var(--s2);
+  min-height:var(--tap);font-size:14.5px;font-weight:550;background:var(--raised);
+  color:var(--text);border:1px solid var(--border);border-radius:var(--r)}
+/* An outcome that gets its own line. "Closed for lunch" in a third of a row
+   wraps onto two lines and reads as an afterthought. */
+.oc.wide{width:100%;margin-top:var(--s2)}
+.answering .oc.wide{display:none}
+.oc:hover{background:#FAFBF9;border-color:var(--border-strong)}
+.dial-more{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s4);margin:var(--s4) 0 0}
+
+/* The form after a call that learned something. Two columns where the answers
+   are short, so it reads as a handful of questions rather than a column of
+   boxes running off the bottom of the screen. */
+.detail-in{border-top:1px solid var(--border);margin:var(--s4) calc(var(--s4) * -1) 0;
+  padding:var(--s4) var(--s4) 0}
+.detail-in > .eyebrow{display:block;margin:0 0 var(--s3);color:var(--accent)}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s3)}
+.fgrid .wide{grid-column:1 / -1}
+.detail-in .f{margin-bottom:var(--s3)}
+.detail-in details{margin-bottom:var(--s3)}
+.detail-in summary{font-size:14px;color:var(--accent);cursor:pointer;padding:var(--s1) 0;
+  min-height:34px;display:flex;align-items:center}
+.detail-in details[open] summary{margin-bottom:var(--s2)}
+.dial-done{text-align:center;padding:var(--s5) var(--s3)}
+.dial-done h2{margin:0 0 6px;font-size:22px;letter-spacing:-.02em}
+
+/* The caller's day, two columns on a desk: the practice you are ringing stays
+   put on the left while the queue scrolls on the right. A 1,068px column with
+   one card in it was most of a screen of nothing. */
+@media (min-width:980px){
+  .callsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:var(--s6);align-items:start}
+  .callsplit > .callnow{position:sticky;top:96px}
+  .callsplit > .callnow #dialer{margin-bottom:var(--s4)}
+  .callsplit > .callqueue > .sec{margin-top:0}
+}
+
+/* One practice waiting in the queue. The number keeps the caller's place in
+   the order; the row itself brings it up to the card. */
+.callrow{align-items:center}
+.callrow > .nm{background:none;border:0;text-align:left;padding:0;min-width:0;
+  display:block;cursor:pointer}
+.callrow > .nm:hover strong{text-decoration:underline}
+.callrow .opp{display:block;margin-top:3px;font-size:13px;color:var(--muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.callrow > .tel{display:flex;align-items:center;gap:var(--s2);flex:none}
+@media (max-width:560px){
+  .callrow{flex-wrap:wrap;row-gap:var(--s2)}
+  .callrow > .nm{flex:1 1 calc(100% - 40px)}
+  .callrow > .tel{margin-left:40px}
+  .callrow .opp{white-space:normal}
+}
+
+/* ---- what a caller says ---- */
+/* Read with a handset in the other hand, so the lines people actually say are
+   set apart from the notes about them. */
+.script{border:1px solid var(--border);border-radius:var(--r);background:var(--raised);
+  padding:var(--s3) var(--s4);margin:var(--s3) 0 0}
+.script > summary{cursor:pointer;font-size:14px;font-weight:600;letter-spacing:0;
+  text-transform:none;color:var(--muted);list-style:none;min-height:var(--tap);
+  display:flex;align-items:center;gap:6px}
+.script > summary::-webkit-details-marker{display:none}
+.script > summary::after{content:' ▾';opacity:.6}
+.script[open] > summary::after{content:' ▴'}
+.script > summary:hover{color:var(--text)}
+.script .line{margin:var(--s2) 0;padding-left:10px;border-left:2px solid var(--accent);
+  font-size:15px;line-height:1.5;color:var(--text)}
+.script .why{margin:var(--s1) 0 var(--s2);font-family:var(--sans);font-size:13.5px;
+  color:var(--muted);line-height:1.45;letter-spacing:0;text-transform:none}
+.script .eyebrow{margin-top:var(--s3);display:block}
+.script .asks{display:block;margin:6px 0 0;padding-left:20px}
+.script .asks li{font-size:15px;line-height:1.5;margin:5px 0}
+.script .branches{margin:6px 0 0;padding-left:16px;list-style:none}
+.script .branches li{font-size:13.5px;line-height:1.5;margin:var(--s2) 0;color:var(--muted)}
+.script .branches b{color:var(--text);font-weight:600}
+
+/* ---- charts ---- */
+/* Two charts side by side rather than one with two y-axes: calls run an order
+   of magnitude above visits, and a shared axis would flatten one of them into
+   a straight line along the bottom. */
+/* min() so the floor cannot exceed the column it sits in.
+ *
+ * A plain minmax(330px, 1fr) is a hard 330px minimum: on a 320px screen the
+ * content box is about 304px and the track stayed 330, so the whole page
+ * scrolled sideways by the difference. It was the only hard minimum in here
+ * wide enough to do it — the others are 190px and below — and it only showed
+ * on the dashboard, which is the only screen with these charts on it.
+ *
+ * min(330px, 100%) keeps the two-column behaviour everywhere it fits and
+ * collapses to one column below that, which is what auto-fit was for. */
+.chartrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));
+  gap:var(--s4);margin:var(--s5) 0 0}
+.chart{margin:0;background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r);padding:var(--s3) var(--s4) 10px;box-shadow:var(--sh-1)}
+.chart figcaption{font-size:14px;font-weight:600;letter-spacing:-.005em;margin:0 0 var(--s2)}
+.chart svg{display:block;max-width:100%;height:auto}
+.chart-svg{display:block}
+.chart-key{display:flex;gap:var(--s3);flex-wrap:wrap;margin:var(--s2) 0 0;font-size:13px;
+  color:var(--muted)}
+.chart-key span{display:flex;align-items:center;gap:5px}
+.chart-key i{width:10px;height:10px;border-radius:2px;display:inline-block}
+
+.pbars{display:flex;flex-direction:column;gap:10px;background:var(--raised);
+  border:1px solid var(--border);border-radius:var(--r);padding:var(--s4);
+  box-shadow:var(--sh-1)}
+.pbar{display:flex;align-items:center;gap:var(--s3)}
+.pbar-l{flex:0 0 180px;font-size:13.5px}
+.pbar-track{flex:1;height:10px;border-radius:var(--r-pill);background:var(--sunken);
+  overflow:hidden}
+.pbar-fill{display:block;height:100%;border-radius:var(--r-pill)}
+.pbar-n{flex:0 0 100px;text-align:right;font-size:13.5px}
+.pbar-n small{color:var(--muted);font-size:13px}
+
+/* ---- the manager's morning: what has stopped moving ---- */
+/* The first block on the dashboard, because it is the only one that asks for
+   a decision. When it is empty that is good news and it says so quietly. */
+.needs{border:1px solid var(--warning-line);background:var(--warning-bg);
+  border-radius:var(--r);padding:var(--s3) var(--s4);margin:0 0 var(--s5)}
+.needs > h3{margin:0 0 var(--s2);font-size:17px;letter-spacing:-.015em}
+.needs .nrow{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) 0;
+  border-top:1px solid var(--warning-line);min-height:var(--tap);flex-wrap:wrap}
+.needs .nrow:first-of-type{border-top:0}
+.needs .nrow .nm{flex:1;min-width:160px}
+.needs .nrow .nm strong{display:block;font-size:14.5px;font-weight:600}
+.needs .nrow .nm small{display:block;font-size:13px;color:#5E4A08;margin-top:1px}
+/* Stuck is red in the status table, and this block is the one place the word
+   is used literally. Amber is the rest of it: due soon, waiting, promised. */
+.needs.is-stuck{border-color:var(--danger-line);background:var(--danger-bg)}
+.needs.is-stuck .nrow{border-top-color:var(--danger-line)}
+.needs.is-stuck .nrow .nm small{color:#8A1228}
+.needs.is-clear{border-color:var(--success-line);background:var(--success-bg)}
+.needs.is-clear p{margin:0;font-size:14px;color:var(--success);display:flex;
+  align-items:center;gap:7px}
+
+/* Follow-ups: the same rows, plus a way to put a name against several at once.
+   The tick box is its own label so the tap target is the whole square rather
+   than the 13px box inside it — this list is read on a phone. */
+.needs .nrow.fu .pick{display:flex;align-items:center;justify-content:center;
+  min-width:var(--tap);min-height:var(--tap);margin:calc(var(--s2) * -1) 0;cursor:pointer}
+.needs .nrow.fu .pick input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+.needs .nrow.fu .nm{text-decoration:none;color:inherit}
+.needs .nrow.fu .nm:hover strong{text-decoration:underline}
+/* Who has it, under the kind. A name reads as a fact; "any caller" reads as
+   the invitation it is, so it is set back in the muted colour. */
+.needs .who{display:block;font-weight:600;margin-top:2px}
+.needs .who.none{font-weight:400;opacity:.7}
+
+/* The assign bar only exists while something is ticked, so it never sits over
+   the list looking like a control that does nothing. */
+/* display:flex below beats the browser's own [hidden] rule, so say it again —
+   the same trap as the subnav above. Without this the bar sits over the list
+   all day saying "0 picked". */
+.fubar[hidden]{display:none}
+.fubar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);
+  margin:0 0 var(--s3);padding:var(--s2) var(--s3);border-radius:var(--r);
+  background:var(--raised);border:1px solid var(--danger-line)}
+.fubar #fucount{font-size:13px;font-weight:600;white-space:nowrap}
+.fubar select{flex:1;min-width:150px;font:inherit;font-size:13.5px;
+  padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);
+  background:var(--raised);color:var(--text);min-height:var(--tap)}
+.fubar .btn{padding:6px 14px;min-height:var(--tap)}
+
+/* What the phones established: a count, then what it means. The number leads
+   because the block is read by scanning down the left edge. */
+.alist.och .orow{display:flex;align-items:baseline;gap:var(--s3);width:100%;
+  padding:var(--s3) var(--s4);border-bottom:1px solid var(--border);
+  color:inherit;text-decoration:none}
+.alist.och .orow:last-child{border-bottom:0}
+.alist.och .orow:hover{background:#FAFBF9}
+.alist.och .on{font-size:20px;font-weight:600;letter-spacing:-.02em;
+  min-width:2.4ch;text-align:right;font-variant-numeric:tabular-nums}
+.alist.och .nm{flex:1;min-width:0}
+.alist.och .nm strong{display:block;font-size:14.5px;font-weight:600}
+.alist.och .nm small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+h3.subsec{font-size:15px;font-weight:600;letter-spacing:-.01em;
+  margin:var(--s5) 0 var(--s2)}
+
+/* A figure a manager clicks through on, not a line of text styled as a label. */
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:var(--s3);margin:0 0 var(--s5)}
+/* One or two tiles are sized to their content rather than stretched across
+   whatever width the screen has: two of them on a 1,400px page should be two
+   tiles, not two half-empty panels. */
+.kpi.few{grid-template-columns:repeat(auto-fit,minmax(190px,340px));justify-content:start}
+.kpi > a,.kpi > div{background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r);padding:var(--s3) var(--s4);text-decoration:none;color:inherit;
+  box-shadow:var(--sh-1);display:block}
+.kpi > a:hover{border-color:var(--accent)}
+.kpi-n{display:block;font-size:26px;font-weight:650;letter-spacing:-.03em;line-height:1.1}
+.kpi .eyebrow{display:block;margin-top:2px}
+.kpi .go{display:inline-flex;align-items:center;gap:4px;margin-top:var(--s2);
+  font-size:13px;color:var(--accent);font-weight:550}
+
+/* ---- who has what, today and tomorrow ----
+   A name and two days. The two cells are the same width so the eye can run
+   down the tomorrow column — which is the column the manager came for — and a
+   missing route is a filled cell saying so, not a gap. */
+.whohas{display:flex;flex-direction:column;gap:var(--s2);margin:0 0 var(--s5)}
+.wh-row{display:grid;grid-template-columns:minmax(120px,1fr) 2fr 2fr;gap:var(--s2);
+  align-items:stretch}
+.wh-who{display:flex;align-items:center;min-width:0}
+.wh-who strong{font-size:15px;font-weight:600;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.wh-day{background:var(--raised);border:1px solid var(--border);border-radius:var(--r);
+  padding:var(--s2) var(--s3);text-decoration:none;color:inherit;display:block;
+  box-shadow:var(--sh-1);min-height:var(--tap)}
+a.wh-day:hover{border-color:var(--accent)}
+.wh-day strong{display:block;font-size:15px;font-weight:600;margin-top:1px}
+.wh-day .eyebrow{display:block}
+.wh-day .bar{display:block;margin-top:5px;max-width:none}
+.wh-day.is-none{background:var(--warning-bg);border-color:var(--warning-line)}
+.wh-day.is-none strong{color:#5E4A08}
+/* A day that has already gone is a fact, not a warning: amber on it is the
+   screen shouting about something nobody can do anything about. */
+.wh-day.is-past{background:var(--raised);border-color:var(--border)}
+.wh-day.is-past strong{color:var(--muted);font-weight:500}
+.wh-day.is-none .btn{margin-top:6px}
+/* On a phone the three columns become three rows, which is the right shape:
+   the name is a heading and the two days are cards under it. */
+@media (max-width:700px){
+  .wh-row{grid-template-columns:1fr;gap:5px}
+  .whohas{gap:var(--s3)}
+}
+
+/* The two route decisions on a follow-up row. Their own line under the item,
+   not squeezed in beside the name: on a narrow screen they would otherwise
+   push the practice's name to one word and an ellipsis. */
+.nrow .fuacts{grid-column:1/-1;display:flex;gap:var(--s2);flex-wrap:wrap;
+  margin-top:5px}
+
+/* ---- the weeks ahead ----
+   Seven columns, a week a row. The cells are the days; a day with two people
+   out holds two cards, stacked, because the question "who is where on the
+   10th" is answered by reading down a column. */
+.rgrid{margin:0 0 var(--s4)}
+.rhead,.rweek{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.rhead{margin-bottom:6px}
+.rhead span{font-size:13px;color:var(--muted);font-weight:550;padding:0 2px}
+/* The heading row names the weekday on a desk, so the cell does not. */
+.rdow{display:none}
+.rweek{margin-bottom:6px;align-items:stretch}
+.rday{display:flex;flex-direction:column;gap:4px;min-height:84px;
+  border:1px solid var(--border);border-radius:var(--r-sm);padding:5px;
+  background:var(--surface)}
+.rday > .eyebrow{display:block;padding:0 2px}
+.rday.is-off{background:transparent;border-style:dashed;opacity:.55}
+.rcell{display:block;background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:5px 7px;text-decoration:none;color:inherit;
+  font-size:13px;line-height:1.35}
+a.rcell:hover{border-color:var(--accent)}
+.rcell strong{display:block;font-size:14px;font-weight:600;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcell .eyebrow{display:block}
+.rcell.is-long{border-color:var(--warning-line);background:var(--warning-bg)}
+.rcell.is-empty{color:var(--muted);border-style:dashed;background:transparent;
+  font-size:13px}
+/* A day that has been and gone. Stated, not offered. */
+.rday.is-gone{opacity:.65}
+.rcell.is-gone{color:var(--muted);border-color:transparent;background:transparent;
+  font-size:13px;padding-left:2px}
+.rtags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.rtags .chip{font-size:11.5px;padding:1px 6px}
+/* On a phone seven columns is seven slivers. One column, a day a row, with
+   the weekday spelled out since there is no heading row to read it from. */
+@media (max-width:860px){
+  .rhead{display:none}
+  .rweek{grid-template-columns:1fr;gap:4px}
+  .rday{min-height:0;flex-direction:row;align-items:flex-start;gap:8px}
+  .rday > .eyebrow{flex:0 0 62px;padding-top:4px}
+  .rdow{display:inline}
+  .rday.is-off{display:none}
+  .rday > .rcell{flex:1;min-width:0}
+}
+
+/* ---- booking a visit on a day a rep is already out ----
+   A day a row, its free hours as a row of chips. A caller reads this out
+   loud while somebody at the practice checks a diary, so the hours have to
+   be scannable, not a dropdown that has to be opened to be read. */
+.bookdays{display:flex;flex-direction:column;gap:var(--s3);margin:var(--s2) 0}
+.bookday{border:1px solid var(--border);border-radius:var(--r-sm);padding:7px 9px;
+  background:var(--raised)}
+.bookday > .eyebrow{display:block;margin-bottom:5px}
+.bookslots{display:flex;flex-wrap:wrap;gap:5px}
+.slot{font:inherit;font-size:13px;padding:5px 9px;min-height:32px;cursor:pointer;
+  background:var(--surface);border:1px solid var(--border);border-radius:999px;
+  color:var(--text)}
+.slot:hover{border-color:var(--accent)}
+.slot.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+
+/* ---- our address against the registry's ----
+   Side by side, because the decision is a comparison and a manager reading
+   two addresses on one line compares the wrong halves. */
+.npiside{display:block;min-width:0;font-size:14px;line-height:1.4}
+.npiside .eyebrow{display:block}
+@media (min-width:860px){
+  .qrow.stack:has(.npiside){grid-template-columns:1.2fr 1fr 1fr auto}
+}
+
+/* A tile whose number is the one worth acting on. */
+.kpi > a.is-bad{border-color:var(--warning-line);background:var(--warning-bg)}
+.kpi > a.is-bad .kpi-n{color:#5E4A08}
+
+/* The caller's one-button filter row, and the shift line under it. Both only
+   appear on a phone — on a desk the tabs and the two dropdowns fit across the
+   top with room to spare, and hiding them behind a button there would be a
+   tap for nothing. */
+.callbar{display:none;margin:0 0 var(--s3)}
+.shiftline{margin:0 0 var(--s3);color:var(--muted);font-size:14px}
+.shiftline b{color:var(--text);font-weight:650;font-size:15px}
+
+/* ---- photographs of a practice ---- */
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+  gap:var(--s3);margin:var(--s2) 0 var(--s3)}
+.shot{margin:0;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;
+  background:var(--raised)}
+.shot img{display:block;width:100%;height:112px;object-fit:cover;background:var(--surface)}
+.shot figcaption{display:flex;align-items:baseline;justify-content:space-between;
+  gap:var(--s2);padding:6px var(--s2);font-size:13px;color:var(--muted);line-height:1.35}
+.shot figcaption span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shot figcaption .link{flex:none;font-size:13px;padding:0}
+.shotadd{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center;margin-bottom:6px}
+/* A file input inside a label is the only way to make "choose a file" look
+   like the rest of the buttons, and on a phone it opens the camera. */
+.shotadd label.btn{cursor:pointer}
+.shotadd .footnote{flex:1 1 100%;margin:0}
+
+/* ---- editing one route ---- */
+/* A stop, its place in the day, and the three things you can do to it. The
+   controls sit on the right in reading order — earlier, later, off — and are
+   all thumb-sized, because this gets used standing up. */
+.chathead.routehead{align-items:flex-start;padding-top:2px}
+.chathead.routehead .chattitle strong,
+.chathead.routehead .chattitle .eyebrow{white-space:normal;overflow:visible;
+  text-overflow:clip;line-height:1.4}
+.routebar{display:flex;gap:var(--s2);flex-wrap:wrap;margin:0 0 var(--s4)}
+.elist{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;
+  background:var(--raised);box-shadow:var(--sh-1)}
+.erow{display:flex;align-items:center;gap:var(--s3);padding:10px var(--s3);
+  border-bottom:1px solid var(--border);min-height:var(--tap)}
+.erow:last-child{border-bottom:0}
+.erow .nm{flex:1;min-width:0}
+.erow .nm strong{display:block;font-size:15.5px;font-weight:600;letter-spacing:-.01em}
+.erow .nm .where{display:block;font-size:13px;color:var(--muted);margin-top:1px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eseq{flex:none;width:28px;height:28px;border-radius:var(--r-pill);background:var(--surface);
+  border:1px solid var(--border);font-size:13px;display:inline-flex;align-items:center;
+  justify-content:center;color:var(--muted);font-weight:600}
+.etags{flex:none;display:flex;gap:5px;align-items:center}
+.eact{flex:none;display:flex;gap:var(--s1)}
+/* A stop that has already happened is a record, not a row to push around. */
+.erow.settled{background:#FBFCFA}
+.erow.settled .nm strong{color:var(--muted);font-weight:500}
+.erow.settled .eseq{background:var(--raised)}
+
+/* ---- clearing test data ---- */
+/* The one screen in the app with no undo should not look like the rest of it. */
+.danger-card{border-color:var(--danger-line)}
+.dangerzone{border:1px solid var(--danger-line);background:var(--danger-bg);
+  border-radius:var(--r);padding:var(--s4);margin-top:var(--s6)}
+.dangerzone > h3{margin:0 0 var(--s1);font-size:17px;color:#8A1228}
+.dangerzone > p{margin:0 0 var(--s3);font-size:13.5px;color:#8A1228}
+.dangerzone .card{background:var(--raised)}
+.rgroup{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3) 0;
+  border-bottom:1px solid var(--border);min-height:var(--tap)}
+.rgroup:last-of-type{border-bottom:0}
+.rgroup input{margin-top:3px;flex-shrink:0;width:20px;height:20px}
+.rgroup .nm{flex:1;min-width:0}
+.rgroup .nm strong{display:block;font-size:15px;font-weight:600}
+.rgroup .nm small{display:block;color:var(--muted);font-size:13.5px;margin-top:2px;
+  line-height:1.45}
+.rgroup .n{font-size:13.5px;white-space:nowrap;color:var(--muted)}
+.rgroup.is-danger .nm strong{color:var(--danger)}
+.rgroup.is-empty{opacity:.6}
+.reset-go{display:flex;gap:var(--s3);align-items:flex-end;flex-wrap:wrap;margin-top:var(--s4)}
+
+/* Manage → Data was 8,900px of one column. A sub-nav down the side on a desk,
+   an accordion on a phone, and the destructive half kept apart from the rest. */
+/* minmax(0,1fr) on both tracks, and min-width:0 on the children.
+   A grid track is sized by its content by default, and a file input's
+   intrinsic width is enormous — one <input type="file"> inside this pane was
+   stretching the whole column to 887px on a 390px screen and taking the page
+   sideways with it. */
+.datalayout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:var(--s6);
+  align-items:start}
+.datalayout > *{min-width:0}
+.datapanes{min-width:0}
+.datasec input[type="file"]{max-width:100%}
+.datanav{position:sticky;top:96px;display:flex;flex-direction:column;gap:2px}
+.datanav button{text-align:left;background:none;border:0;border-radius:var(--r-sm);
+  padding:9px var(--s3);font-size:14px;font-weight:500;color:var(--muted);
+  min-height:40px;display:flex;align-items:center}
+.datanav button:hover{background:var(--sunken);color:var(--text)}
+.datanav button[aria-current="true"]{background:var(--raised);color:var(--text);
+  font-weight:600;box-shadow:var(--sh-1)}
+.datasec{display:none}
+.datasec.on{display:block}
+.datasec > h3{margin:0 0 var(--s1);font-size:18px;letter-spacing:-.015em}
+.datasec > .sub{margin-bottom:var(--s4)}
+
+/* The health tab, as a status list rather than a page of paragraphs. */
+.hlist{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;
+  background:var(--raised);box-shadow:var(--sh-1);margin:0 0 var(--s5)}
+.hrow{display:flex;align-items:flex-start;gap:var(--s3);padding:var(--s3) var(--s4);
+  border-bottom:1px solid var(--border);min-height:var(--tap)}
+.hrow:last-child{border-bottom:0}
+.hrow > .dotl{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px}
+.hrow.is-ok > .dotl{background:var(--success)}
+.hrow.is-warn > .dotl{background:var(--warning)}
+.hrow.is-bad > .dotl{background:var(--danger)}
+.hrow .nm{flex:1;min-width:0}
+.hrow .nm strong{display:block;font-size:15px;font-weight:600}
+.hrow .nm small{display:block;font-size:13px;color:var(--muted);margin-top:2px;
+  line-height:1.45}
+
+/* act on the last thing logged, because one tap is also how you mislog */
+.undobar{position:fixed;left:50%;bottom:calc(var(--s6) + env(safe-area-inset-bottom));
+  transform:translateX(-50%);z-index:110;display:flex;align-items:center;gap:var(--s4);
+  background:var(--text);color:var(--surface);padding:11px var(--s5);
+  border-radius:var(--r-pill);font-size:14px;max-width:92vw;box-shadow:var(--sh-3)}
+.undobar[hidden]{display:none}
+.undobar .link{color:#9DB8FF;font-size:14px;font-weight:650;padding:0}
+.undobar .link:hover{color:#fff}
+
+/* The queue below the dialler is the rep's route spine with no travel legs
+   between the stops, so it needs its own rhythm. */
+#list .spine::before{top:28px;bottom:28px}
+#list .stop{padding-bottom:var(--s1)}
+#list .stop .node{top:12px}
+
+/* The self-help list on the Help page. The browser indents an <ol> far enough
+   that the numbers drift away from the text on a phone. */
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:var(--s4)}
+.steps li{padding-left:var(--s1)}
+.steps li b{display:block;margin-bottom:2px}
+.steps li span{color:var(--muted);font-size:14px;display:block;line-height:1.5}
+
+/* Two short fields side by side in a sheet. One column on a phone, where two
+   columns of input boxes are worse than one. */
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--s3)}
+@media (max-width:460px){.row2{grid-template-columns:1fr}}
+
+/* ---- the calendar ---- */
+/* Six kinds of thing on one grid, told apart by colour and only by colour
+   where there is room for nothing else — so every chip also carries its kind
+   in the title, every filter says the word, and the day sheet spells it out.
+   A grid where the only difference between a meeting and a chase is a shade
+   of green is a grid that stops working for one reader in twelve. */
+.calbar{display:flex;align-items:flex-end;justify-content:space-between;
+  gap:var(--s4);margin-bottom:var(--s4)}
+.calmonth h1{margin:0}
+.calmonth .sub{margin:2px 0 0}
+.calmove{display:flex;gap:var(--s2);flex:0 0 auto}
+.calmove .btn.icon{min-width:var(--tap);padding:0 var(--s3);font-size:20px;line-height:1}
+
+.calbar2{display:none;margin:0 0 var(--s3)}
+.calfilters{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;
+  margin-bottom:var(--s4)}
+.calviews{border:0;margin:0 0 var(--s4);padding:0}
+.calfilters .filterchips{flex:1 1 auto;margin:0}
+.calfilters select{min-height:36px}
+.calfilters .subnav{border:0;margin:0;padding:0;flex:0 0 auto}
+
+/* A filter chip carries its kind's colour as a dot, and goes solid when it is
+   on. Off is not hidden — a kind you have switched off is a thing you need to
+   remember you switched off. */
+.fchip.calkind{display:inline-flex;align-items:center;gap:6px;opacity:.55}
+.fchip.calkind.on{opacity:1;border-color:var(--border-strong);background:var(--raised)}
+.fchip.calkind .dot{width:9px;height:9px;border-radius:50%;background:var(--cal-c,var(--muted));
+  flex:0 0 auto}
+.fchip.calkind .n{color:var(--muted);font-variant-numeric:tabular-nums}
+
+.k-meeting{--cal-c:var(--accent);--cal-bg:var(--accent-bg);--cal-line:var(--accent-line)}
+.k-route{--cal-c:var(--success);--cal-bg:var(--success-bg);--cal-line:var(--success-line)}
+.k-calllist{--cal-c:var(--info);--cal-bg:var(--info-bg);--cal-line:var(--info-line)}
+.k-callback{--cal-c:var(--warning);--cal-bg:var(--warning-bg);--cal-line:var(--warning-line)}
+.k-revisit{--cal-c:#6B3FA0;--cal-bg:#EFE9F7;--cal-line:#D8CBEC}
+.k-chase{--cal-c:var(--danger);--cal-bg:var(--danger-bg);--cal-line:var(--danger-line)}
+/* The three somebody typed. Booked visits keep the blue they had — they are
+   still the thing with a clock on it — and a meeting arranged by hand is a
+   deeper blue beside it. */
+.k-booked{--cal-c:var(--accent);--cal-bg:var(--accent-bg);--cal-line:var(--accent-line)}
+.k-meeting{--cal-c:#1B3A8C;--cal-bg:#E4E9F6;--cal-line:#C2CDE9}
+.k-event{--cal-c:#0E6E8C;--cal-bg:#E2F0F5;--cal-line:#BEDDE8}
+.k-timeoff{--cal-c:#6A6F68;--cal-bg:#ECEEEA;--cal-line:#D6DAD3}
+
+/* "optional" beside a field name, told apart from the name by weight rather
+   than by running into it as one phrase. */
+.f .eyebrow small{font-weight:400;color:var(--muted);font-size:13px}
+.f .eyebrow small::before{content:'· '}
+
+/* An empty day is a place to put something, so it says so on the way past. */
+.calday:hover .caldate::after{content:'+';color:var(--muted);font-weight:600}
+.calday.has-events:hover .caldate::after,
+.calday.is-other:hover .caldate::after{content:none}
+
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+  border:1px solid var(--border);border-radius:var(--r);overflow:hidden;background:var(--border)}
+.calhead{background:var(--sunken);color:var(--muted);font-size:13px;font-weight:600;
+  text-align:center;padding:var(--s2) 0}
+.calhead .short{display:none}
+
+.calday{background:var(--raised);min-height:118px;padding:5px 5px 7px;
+  display:flex;flex-direction:column;gap:3px}
+.calday.is-weekend{background:var(--surface)}
+.calday.is-other{background:var(--surface);opacity:.55}
+.calday.has-events{cursor:pointer}
+.calday.has-events:hover{background:var(--sunken)}
+.calday.is-today{background:var(--accent-bg)}
+.caldate{font-size:13px;font-weight:600;color:var(--text-2);
+  display:flex;align-items:center;gap:4px;padding:1px 2px}
+.calday.is-today .caldate{color:var(--accent)}
+.todaydot{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.calevs{display:flex;flex-direction:column;gap:3px;min-width:0}
+
+/* Tall enough to press without aiming. Two to a cell rather than three,
+   which is what that costs and what it is worth: a day with more says how
+   many more and opens the lot. */
+.calev{display:flex;align-items:center;gap:4px;width:100%;min-width:0;min-height:32px;
+  text-align:left;border:1px solid var(--cal-line,var(--border));
+  background:var(--cal-bg,var(--sunken));color:var(--text);
+  border-left:3px solid var(--cal-c,var(--border-strong));
+  border-radius:5px;padding:3px 5px;font:inherit;font-size:13px;line-height:1.25;
+  cursor:pointer;overflow:hidden}
+.calev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calev b{font-weight:650;font-variant-numeric:tabular-nums;flex:0 0 auto;font-size:13px}
+.calev:hover{border-color:var(--cal-c,var(--border-strong))}
+.calev.is-done{opacity:.6}
+.calev.is-warn{box-shadow:inset 0 0 0 1px var(--danger-line)}
+.calmore{font-size:13px;color:var(--muted);padding:0 2px}
+
+/* The day sheet and the list view: the same events with room to read them. */
+.calrows{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s2)}
+.calrow{display:flex;align-items:center;gap:var(--s3);width:100%;text-align:left;
+  background:var(--raised);border:1px solid var(--border);
+  border-left:3px solid var(--cal-c,var(--border-strong));
+  border-radius:var(--r-sm);padding:var(--s3);min-height:var(--tap);
+  font:inherit;cursor:pointer}
+.calrow:hover{background:var(--sunken)}
+.calrow-when{flex:0 0 72px;font-size:13px;color:var(--muted);
+  font-variant-numeric:tabular-nums}
+.calrow-what{flex:1 1 auto;min-width:0}
+.calrow-what strong{display:block;font-weight:600;font-size:15px}
+.calrow-what small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.calrow.is-warn .calrow-what small{color:var(--danger)}
+.calgroup{margin-bottom:var(--s5)}
+.calgroup h2.sec{margin-bottom:0}
+
+/* ---- messages ---- */
+/* Phone-first: one pane at a time, a composer pinned above the keyboard, and
+   bubbles that do not need a second colour to be readable. Two panes appear at
+   760px, where there is room for both without either being a strip. */
+.chatpage main.chatwrap{display:block;padding-bottom:0}
+.chatlist .chathead,.chatthread .chathead{display:flex;align-items:center;gap:10px;
+  padding:var(--s1) 0 var(--s2)}
+.chatlist .chathead .btn{margin-left:auto}
+.chathead .chattitle{min-width:0;flex:1;display:flex;flex-direction:column;line-height:1.3}
+.chathead .chattitle strong,.chathead .chattitle .eyebrow{overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.chathead .chattitle strong{font-size:16px}
+.chathead .btn.sm{margin-left:auto;flex:none;white-space:nowrap}
+.listlabel{padding:var(--s4) 2px 6px;color:var(--muted);font-size:13px;font-weight:550}
+
+/* One row per conversation, in one list. The circle carries two letters and a
+   colour so a practice, a person and the whole team are tellable apart at a
+   glance. */
+.qrow.thread{cursor:pointer;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4)}
+.tav{flex:none;width:40px;height:40px;border-radius:var(--r-pill);display:inline-flex;
+  align-items:center;justify-content:center;font-size:13px;font-weight:650;
+  letter-spacing:.01em;background:var(--neutral-bg);color:var(--muted)}
+.tav.k-dm{background:var(--accent-bg);color:var(--accent)}
+.tav.k-site{background:var(--success-bg);color:var(--success)}
+.tav.k-room{background:var(--text);color:#fff;font-size:13px;letter-spacing:0}
+.qrow.thread .nm strong{font-size:15.5px}
+.qrow.thread .nm .where{font-size:13px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;max-width:100%}
+.qrow.thread .tel{display:flex;flex-direction:column;align-items:flex-end;gap:5px;
+  font-size:13px;color:var(--muted);padding-top:0}
+.qrow.thread .tt{white-space:nowrap}
+/* An unread row leans on weight and ink, not a second colour. */
+.qrow.thread.hasnew .nm strong{font-weight:700}
+.qrow.thread.hasnew .nm .where{color:var(--text)}
+
+.chatlist[hidden],.chatthread[hidden]{display:none}
+.chatthread{display:flex;flex-direction:column;height:calc(100dvh - var(--top-h,118px))}
+.msgs{flex:1;overflow-y:auto;padding:var(--s1) 0 10px;display:flex;flex-direction:column;
+  gap:2px;overscroll-behavior:contain}
+.daymark{text-align:center;margin:var(--s4) 0 var(--s2)}
+.daymark span{font-size:13px;color:var(--muted);background:var(--raised);
+  border:1px solid var(--border);border-radius:var(--r-pill);padding:3px var(--s3)}
+.msg{display:flex;flex-direction:column;align-items:flex-start;max-width:min(86%,620px);
+  margin-top:var(--s2)}
+.msg.run{margin-top:2px}
+.msg.mine{align-self:flex-end;align-items:flex-end}
+.msg .who{font-size:13px;color:var(--muted);margin:0 2px 3px}
+.msg .bubble{background:var(--raised);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:9px var(--s3);font-size:15.5px;line-height:1.5;
+  white-space:pre-wrap;word-break:break-word}
+.msg.mine .bubble{background:var(--accent-bg);border-color:var(--accent-line)}
+.msg.gone .bubble{color:var(--muted);font-style:italic;background:transparent;
+  border-style:dashed}
+.msg .when{font-size:13px;color:var(--muted);margin:3px 3px 0;display:flex;gap:var(--s2)}
+.msg .unsend{font-size:13px;padding:0}
+.msg .at{color:var(--info)}
+.composer{display:flex;gap:var(--s2);align-items:flex-end;padding:var(--s2) 0;
+  border-top:1px solid var(--border);background:var(--surface);
+  padding-bottom:max(var(--s2),env(safe-area-inset-bottom))}
+.composer textarea{flex:1;resize:none;min-height:44px;max-height:132px;
+  border:1px solid var(--border);border-radius:var(--r-lg);padding:11px var(--s3);
+  font:inherit;font-size:16px;background:var(--raised);color:var(--text)}
+.composer .btn{height:44px;padding:0 var(--s4)}
+.nopatients{margin:2px 0 10px;text-align:center}
+
+@media (min-width:761px){
+  .chatpage main.chatwrap{display:grid;grid-template-columns:330px 1fr;gap:var(--s6);
+    align-items:start}
+  .chatlist{position:sticky;top:var(--s3);max-height:calc(100dvh - 150px);overflow-y:auto}
+  /* Both panes are on screen here, so there is nothing to go back to. */
+  #btnBack{display:none}
+}
+
+/* ---- per-person settings ---- */
+/* `zoom` scales text, padding and tap targets together the way a reader means
+   it, and unlike transform:scale() it reflows rather than overflowing.
+
+   It is never applied to <body>, and it is never applied to anything that is
+   itself pinned to the screen.
+ 
+   The <body> half of that was found first: an element with a zoom becomes the
+   containing block for every `position:fixed` thing inside it, so a bar
+   anchored to `bottom:0` stopped meaning the bottom of the screen and started
+   meaning the bottom of the page.
+ 
+   What that fix missed is that zooming a pinned element is not safe either,
+   for a different reason. `bottom:0` on a zoomed fixed element is resolved in
+   the element's own scaled coordinate space, so the offset is scaled along
+   with the box and the bar comes to rest short of the bottom — by a gap that
+   depends on the zoom and on how tall the screen is, which is why it looked
+   like it only happened on some pages and some phones. Chrome papers over it;
+   WebKit does not, which is why it showed up on an iPhone and not here.
+ 
+   So the pinned things are left alone and their CONTENTS are scaled. The bar
+   and the header are flex containers whose height comes from their children,
+   so scaling the children still makes the whole bar bigger — the bar's own
+   box just stays an honest, unscaled rectangle anchored to the screen. */
+html[data-text="small"]{--ui-zoom:.92}
+html[data-text="large"]{--ui-zoom:1.15}
+
+/* In normal flow, or inside a scrim that is itself pinned: safe to zoom. */
+html[data-text="small"] main,
+html[data-text="small"] .sheet,
+html[data-text="large"] main,
+html[data-text="large"] .sheet{zoom:var(--ui-zoom)}
+
+/* Pinned to the screen. Scale what is inside them, never the box itself. */
+html[data-text="small"] .top-in,
+html[data-text="small"] .tabbar > *,
+html[data-text="small"] .toast > *,
+html[data-text="small"] .undobar > *,
+html[data-text="small"] .encfoot > *,
+html[data-text="small"] .stickyact > *,
+html[data-text="large"] .top-in,
+html[data-text="large"] .tabbar > *,
+html[data-text="large"] .toast > *,
+html[data-text="large"] .undobar > *,
+html[data-text="large"] .encfoot > *,
+html[data-text="large"] .stickyact > *{zoom:var(--ui-zoom)}
+
+/* A toast and an undo bar are a line of bare text with no element around it
+   to scale, so they take the size on the box — neither is pinned by an offset
+   this can push out of place in the way the bar was, because both are centred
+   and sized by their contents. */
+html[data-text="small"] .toast,
+html[data-text="small"] .undobar{font-size:calc(1em * .92)}
+html[data-text="large"] .toast,
+html[data-text="large"] .undobar{font-size:calc(1em * 1.15)}
+html[data-density="compact"] .card{padding:10px var(--s3);margin:var(--s2) 0}
+html[data-density="compact"] .arow,
+html[data-density="compact"] .qrow{padding:var(--s2) var(--s3)}
+html[data-density="compact"] .stats > div{padding:var(--s2) var(--s3)}
+html[data-density="compact"] .sec{margin-top:var(--s5)}
+html[data-density="compact"] .vrow{padding:10px var(--s3);margin-bottom:6px}
+html[data-density="compact"] table.grid td,
+html[data-density="compact"] table.grid th{padding:6px 10px}
+html[data-density="compact"] .stop{padding-bottom:0}
+
+/* --- the loading bar ----------------------------------------------------
+   A 3px line across the very top, above everything including the sticky
+   header. It only appears for waits long enough to notice, and the width is
+   driven from common.js rather than by a CSS animation, because half of what
+   it reports is a real percentage. */
+.loadbar{position:fixed;top:0;left:0;right:0;height:3px;z-index:130;
+  pointer-events:none;opacity:0;transition:opacity .2s ease}
+.loadbar.on{opacity:1}
+.loadbar > i{display:block;height:100%;width:0;background:var(--accent);
+  border-radius:0 2px 2px 0;transition:width .22s cubic-bezier(.3,.8,.4,1);
+  box-shadow:0 0 6px rgba(31,79,216,.45)}
+@media (prefers-reduced-motion:reduce){.loadbar > i{transition:none}}
+
+/* --- 8. phone ---------------------------------------------------------- */
+
+/* The header, on a phone.
+
+   On a 390 × 844 screen this was taking 320px — brand, the pharmacy's name and
+   address, the bell, who you are, Sign out, then a row of tabs — before a
+   single line of work appeared. Nearly two fifths of the screen spent on
+   things that never change.
+
+   So on a phone: one line of chrome at the top, and the navigation moves to a
+   bar across the bottom where a thumb already is. The pharmacy's address goes
+   (it is the same every day and it is on the Help page); Sign out, settings
+   and Help live behind the avatar. Everything is still reachable and none of
+   it is in front of the work. */
+@media (max-width:760px){
+  body{font-size:16px;padding-bottom:calc(var(--bar-h) + var(--s5) + env(safe-area-inset-bottom))}
+
+  .top-in{gap:var(--s2);padding:7px 0;align-items:center}
+  .brand{font-size:15px}
+  .brand small{font-size:13px;margin-left:4px;vertical-align:0}
+  .basename{display:none}
+  .top-right{gap:7px}
+  /* Your name and role was the widest thing in the header and the least
+     useful — you know who you are. Two letters in a circle, the same size as
+     the icons beside it, and the full name is one tap away inside the sheet
+     it opens. */
+  .whoami{padding:0;min-height:var(--tap);border:0;background:none}
+  .wname{display:none}
+  .winit{display:inline-flex;align-items:center;justify-content:center;
+    width:var(--tap);height:var(--tap);border-radius:var(--r-pill);
+    background:var(--surface);border:1px solid var(--border);font-size:13px;
+    font-weight:650;color:var(--muted);letter-spacing:.02em}
+  #btnLogout{display:none}            /* lives behind the avatar instead */
+  .hbtn{width:var(--tap);height:var(--tap)}
+
+  header.top nav.tabs{display:none}   /* …and the bottom bar takes over */
+  /* Pinned to the screen, not to the page. The background runs all the way to
+     the physical bottom edge and the buttons sit above the home indicator,
+     so there is no strip of page showing underneath on any screen length. */
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:90;
+    background:var(--raised);border-top:1px solid var(--border);
+    box-shadow:0 -2px 10px rgba(21,23,27,.06);
+    padding-bottom:env(safe-area-inset-bottom)}
+
+  /* The header is pinned too. Sticky looks the same until you drag the page
+     past its top, when it travels with the rubber band and lands back a
+     moment later. The padding keeps it clear of the notch and the camera, and
+     the body reserves its height so nothing starts underneath it. */
+  header.top{position:fixed;left:0;right:0;top:0;
+    padding-top:max(env(safe-area-inset-top), 0px)}
+  body{padding-top:var(--top-h,104px)}
+
+  /* The same top gap as a desk: a title that sits in a different place on
+     each device is the kind of thing you feel without being able to name. */
+  main,main.wrap{padding-top:var(--s6);padding-bottom:var(--s6)}
+  h2.sec{font-size:21px}
+
+  /* Two to a row. At 390px a 190px minimum does not fit twice, so these
+     dropped to one per row and four figures became a column you had to
+     scroll — the whole point of the row is seeing them together. */
+  summary{min-height:var(--tap)}
+  .namefield{min-height:var(--tap)}
+
+  /* A month grid at 390px has 50px of width per day, which is room for a
+     date and some colour and nothing else. The chips become bars: you can see
+     that Tuesday is busy and what kinds of busy it is, and tapping the day
+     opens the detail that will not fit. The list view is the one to use for
+     reading, and it is one tap away. */
+  .calbar{flex-direction:column;align-items:stretch;gap:var(--s3)}
+  .calmove{justify-content:space-between}
+  .calmove .btn{flex:1 1 auto}
+  /* The whole row goes into a sheet. What is left is one button that says
+     how many filters are doing something. */
+  .calbar2{display:flex;gap:var(--s2)}
+  .calbar2 .btn{flex:1 1 auto;min-height:var(--tap)}
+  #calFilterSlot .calfilters{display:none}
+  #calFilterHome .calfilters{display:flex;flex-direction:column;align-items:stretch;
+    gap:var(--s3);margin:0}
+  #calFilterHome .filterchips{display:flex;flex-wrap:wrap;gap:var(--s2)}
+  #calFilterHome select{width:100%;min-height:var(--tap)}
+  .calviews{margin-bottom:var(--s3)}
+
+  .calhead .long{display:none}
+  .calhead .short{display:inline}
+  .calday{min-height:74px;padding:3px 3px 5px;gap:2px}
+  .caldate{font-size:13px;padding:0}
+  /* min-height beats height, so the 32px that makes a chip pressable on a
+     desk has to be let go here or the bars become blocks. */
+  .calev{border-left-width:0;border-radius:3px;height:5px;min-height:0;padding:0;
+    background:var(--cal-c,var(--border-strong));border-color:transparent;
+    /* At this size a chip is a colour, not a label — you cannot read which
+       practice it is, so tapping one and being taken there would be a guess.
+       The whole day takes the tap and opens the list instead. */
+    pointer-events:none}
+  .calev b,.calev span{display:none}
+  /* "2 more" wraps onto two lines in a 50px cell and pushes the dates below
+     it out of line. The number is the part that matters. */
+  .calmore{font-size:13px;line-height:1.1;white-space:nowrap}
+  .calmore .word{display:none}
+  .calrow-when{flex:0 0 60px}
+
+  /* A caller's screen is the practice, the number and the outcome buttons.
+     Everything that narrows the list goes behind one button so the number
+     they are about to dial is on the first screenful, not under it. */
+  .callbar{display:flex;gap:var(--s2);align-items:center}
+  .callbar .btn{min-height:var(--tap)}
+  #callFilterSlot .subnav,#callFilterSlot .segsel{display:none}
+  #callFilterHome .subnav{display:flex;flex-direction:column;align-items:stretch;
+    gap:var(--s2);border:0;padding:0;margin:0}
+  #callFilterHome .subnav > .link{width:100%;text-align:left}
+  #callFilterHome .segsel{display:block;width:100%;margin-bottom:var(--s2)}
+  #callFilterHome .subnav-right{display:flex;flex-direction:column;gap:var(--s2);width:100%}
+  #callFilterHome .subnav-right select{width:100%;min-height:var(--tap)}
+
+  .kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi > a,.kpi > div{min-width:0}
+  .kpi-n{font-size:24px}
+  .wrap{padding:0 var(--s4)}
+  .row-between{margin-bottom:var(--s4)}
+
+  /* A phone keyboard eats half the screen, so anything that opens from the
+     bottom gets the rest of it rather than a fixed height. */
+  .sheet{max-height:88dvh;padding:var(--s4) var(--s4) var(--s6)}
+
+  /* Every tap target reaches 44px here. On a desk a 34px button is a precise
+     click; in a car park it is a miss. */
+  .btn,.btn.sm,.more,.oc,.out,.iconbtn.sq,.mapmodes button,
+  main nav.tabs > button,.subnav > .link,.dow label,.daypick label,
+  .leadpick label,.tabpick label,.datanav button,.subnav-right select,
+  .filters input,.filters select,.panel-select,.asg-go input,.asg-go select,
+  .f select,.f input:not([type="checkbox"]):not([type="radio"]){
+    min-height:var(--tap)}
+  .btn.sm{padding:0 var(--s3);font-size:14px}
+  /* A quiet text button is still a button. The caller's "Call back later",
+     "Wrong number" and "Skip for now" are three of them in a row, and at
+     34px they were three misses in a row. */
+  .link,.fchip,table.grid select,.datanav button{min-height:var(--tap)}
+  /* Correct / No longer here sit in a row inside a list row. They are still
+     buttons, and on a phone they get a full target like every other one. */
+  .prow .link{min-height:var(--tap)}
+
+  /* Three short tabs fit across 390px with a little less air in each pill,
+     and three tabs are better than a dropdown. Four do not fit however
+     tightly they are set, and those become the dropdown. */
+  main nav.tabs > button,.subnav > .link{padding:7px 11px}
+
+  /* A table with seven columns is the right shape for the question it answers
+     and the wrong shape for a 390px screen. Rather than drop columns — every
+     one of them is there because somebody asked for it — the table scrolls
+     sideways inside itself, so the page never does. A page that slides under
+     your thumb while you are trying to scroll it is the single thing that
+     makes an app feel broken in the hand. */
+  table.grid{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    white-space:nowrap;border-radius:var(--r)}
+  table.grid th,table.grid td{padding:9px 10px}
+  table.grid th{position:static}      /* sticky inside a scroller fights it */
+  table.grid td.wrap{white-space:normal;min-width:200px}
+
+  /* …except where a row is one record rather than a slice of a comparison.
+     The referral log is read a row at a time — what came in, from where, what
+     state it is in — so on a phone each row becomes a card with its column
+     names beside the values, and nothing slides sideways at all. */
+  table.grid.cards,table.grid.cards tbody,table.grid.cards tr,table.grid.cards td{
+    display:block;white-space:normal}
+  table.grid.cards{border:0;background:none;box-shadow:none;overflow:visible}
+  table.grid.cards thead{display:none}
+  table.grid.cards tr{background:var(--raised);border:1px solid var(--border);
+    border-radius:var(--r);padding:var(--s2) var(--s3);margin:0 0 var(--s2);
+    box-shadow:var(--sh-1)}
+  table.grid.cards td{border:0;padding:4px 0;display:flex;gap:var(--s3);
+    align-items:baseline;justify-content:space-between;min-width:0;
+    /* An error message or a URL has no spaces in it to break at, and one of
+       those in a card is 19px wider than the phone. Break it anywhere. */
+    overflow-wrap:anywhere}
+  table.grid.cards td::before{content:attr(data-label);flex:none;color:var(--muted);
+    font-size:13px}
+  table.grid.cards td:first-child{font-weight:600;font-size:15.5px}
+  table.grid.cards td.act{padding-top:var(--s2);justify-content:flex-start}
+  table.grid.cards td.act:empty{display:none}
+  table.grid.cards td.act::before{content:none}
+  table.grid.cards tbody tr:hover td{background:none}
+  table.grid.cards td.wrap{min-width:0;text-align:right}
+  table.grid.cards .aft{display:inline;color:var(--muted);font-size:13px}
+
+  /* A row of filters is a column of filters: two half-width dropdowns side by
+     side are two dropdowns nobody can read the labels in. */
+  .filters{gap:7px}
+  .filters input,.filters select{width:100%;flex:1 1 100%;min-width:0}
+
+  /* The six site filters live in a sheet here, behind one button. Hidden
+     while they are parked in the page, shown once they have been moved into
+     the sheet — the same elements either way, so nothing has to be kept in
+     step with a second copy. */
+  #filterSlot > .filters{display:none}
+
+  /* A list row at 390px is a name, then everything else under it. Four things
+     on one line squeezed the name into a column one word wide. */
+  .arow{flex-wrap:wrap;row-gap:var(--s2);align-items:flex-start}
+  .arow > .nm{flex:1 1 calc(100% - 46px)}
+  .arow > .sstat{flex-direction:row;align-items:center;gap:var(--s2);margin-left:46px}
+  .arow > .rank{margin-left:auto;flex-direction:row;align-items:baseline;gap:5px;
+    min-width:0}
+
+  .stats > div{min-width:46%}
+  /* The two queue filters drop below the view picker and take a line each:
+     two half-width dropdowns at 390px are two dropdowns whose labels are
+     both cut off, and left on one line they push the page sideways. */
+  .subnav-right{position:static;margin:0;flex:0 0 100%;gap:7px;flex-wrap:wrap;
+    max-width:100%}
+  .subnav-right select{flex:1 1 100%;min-width:0;max-width:100%}
+  .outcomes{gap:7px}
+  .dial{font-size:26px}
+  #dialer{padding:var(--s4) var(--s3)}
+  .detail-in{margin-left:calc(var(--s3) * -1);margin-right:calc(var(--s3) * -1);
+    padding-left:var(--s3);padding-right:var(--s3)}
+  .chatpage main.chatwrap{padding-left:var(--s4);padding-right:var(--s4)}
+  .chatthread{height:calc(100dvh - var(--top-h,104px) - var(--bar-h))}
+  .ther{grid-template-columns:1fr 90px}
+  .ther .tbar{display:none}
+  .dayrow{grid-template-columns:1fr auto;row-gap:3px}
+  .dayrow .dnames{grid-column:1/-1;white-space:normal}
+  .pbar-l{flex-basis:120px;font-size:13px}
+  .datalayout{grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+  .datanav{position:static;flex-direction:row;overflow-x:auto;gap:6px;
+    scrollbar-width:none;padding-bottom:var(--s2)}
+  .datanav::-webkit-scrollbar{display:none}
+  .datanav button{border:1px solid var(--border);background:var(--raised);
+    border-radius:var(--r-pill);white-space:nowrap;padding:0 var(--s3)}
+
+  /* Name above, everything else below it: four things on one line at 390px
+     squeezes the name into a column one word wide. */
+  .erow{flex-wrap:wrap;row-gap:var(--s2);padding:11px var(--s3)}
+  .erow .nm{flex:1 1 calc(100% - 39px);order:1}
+  .eseq{order:0}
+  .etags{order:2;flex:1 1 auto;margin-left:39px}
+  .eact{order:3;margin-left:auto}
+  .erow .etags:empty{display:none}
+  .erow .etags:empty + .eact{margin-left:39px}
+
+  /* Three buttons and a practice name do not fit on one line at 390px. On a
+     phone the row becomes two rows — who and when, then the three answers,
+     each big enough to hit with a thumb while holding a phone to your ear. */
+  .qrow.confrow{display:block;padding:var(--s3)}
+  .confrow .nm strong{font-size:15.5px}
+  .confrow .nm .where{font-size:13px;margin-top:2px}
+  .confrow .tel{margin-top:10px;gap:7px;white-space:normal}
+  .confrow .tel .btn{flex:1 1 auto;min-width:96px}
+
+  /* The primary action of a page, pinned above the tab bar rather than left
+     at the top of a screen somebody has already scrolled past. */
+  .stickyact[hidden]{display:none}
+  .stickyact{position:fixed;left:0;right:0;z-index:85;
+    bottom:calc(var(--bar-h) + env(safe-area-inset-bottom));
+    padding:var(--s2) var(--s4);background:rgba(244,246,243,.94);
+    backdrop-filter:blur(8px);border-top:1px solid var(--border)}
+  .stickyact .btn{width:100%}
+  .has-stickyact{padding-bottom:calc(var(--bar-h) + 76px + env(safe-area-inset-bottom))}
+
+  /* Anything pinned to the bottom of the screen has to clear the tab bar, or
+     it sits underneath it and the rep never sees it. One offset, used by all
+     four of them. */
+  .encfoot{bottom:calc(var(--bar-h) + env(safe-area-inset-bottom))}
+
+  /* …unless the bar is gone, which it is for the length of an encounter. */
+  body.in-encounter .tabbar{display:none}
+  body.in-encounter .encfoot{bottom:0;padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom))}
+
+  /* One row. The clock and its label were stacked, which made the footer two
+     lines tall on the screen with the least room to spare. */
+  .encfoot{gap:var(--s2);padding:var(--s2) var(--s4)}
+  .encfoot .clock{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+  .encfoot .clock b{font-size:20px}
+  .encfoot .clock .eyebrow{display:inline}
+  .encfoot .btn{max-width:none;flex:1 1 auto}
+  .toast,.undobar{bottom:calc(var(--bar-h) + env(safe-area-inset-bottom) + var(--s3))}
+
+  /* A keycap on a phone is a number with no meaning. */
+  kbd{display:none}
+}
+@media (hover:none){kbd{display:none}}
+
+.confrow .tel{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+/* A name you can type over, which should look like the name it is until you
+   put the cursor in it — a row of boxes reads as a form to fill in, and this
+   is a list to read. */
+.namefield{width:100%;min-width:0;border:1px solid transparent;background:transparent;
+  font:inherit;font-weight:600;color:var(--text);padding:5px 7px;margin:-5px -7px;
+  border-radius:var(--r-sm);min-height:32px}
+.namefield:hover{border-color:var(--border)}
+.namefield:focus{border-color:var(--accent);background:var(--raised);
+  outline:2px solid var(--accent-bg);outline-offset:0}
+
+/* The practice's number is the one thing on a confirming row you press, and
+   it was a 20px line of text at every width. This rule sits after the phone
+   block, so the phone height is written here rather than up there where the
+   cascade would quietly drop it. */
+.confrow .tel-link{display:inline-flex;align-items:center;min-height:32px;
+  margin-top:0;color:var(--accent)}
+@media (max-width:760px){
+  .confrow .tel-link{min-height:var(--tap)}
+}
+
+/* The map, on a phone.
+   A map in a 358px box 400px tall with a list under it is a thumbnail. Here
+   it takes the full width of the screen and most of its height, and the panel
+   that sits beside it on a desk comes up from the bottom as a sheet — shut to
+   a single line until it is wanted, so the map is the screen. */
+@media (max-width:760px){
+  .maplayout{position:relative;gap:0}
+  .mapwrap{margin:0 calc(var(--s4) * -1)}
+  /* The map screen is exactly the screen, and the map takes whatever the
+     title, the pills and the day strip leave.
+     This was a height measured in JS and subtracted from 100dvh, which was
+     wrong twice over: the measurement ran before the day strip painted, so
+     the figure was a strip too small and the map a strip too tall; and the
+     moment the map was taller than its room the page started to scroll,
+     which on iOS slides a fixed sheet and a fixed tab bar around underneath
+     it. A flex column cannot overflow, so there is nothing left to measure
+     and nothing left to scroll. The sheet, shut, overlaps the bottom 56px of
+     the map by design — that is the grab handle. */
+  #v-map.on{display:flex;flex-direction:column;
+    height:calc(100dvh - var(--top-h, 104px) - var(--bar-h)
+      - var(--s5) - var(--s6) - var(--s6) - env(safe-area-inset-bottom, 0px))}
+  #v-map > .maplayout{flex:1 1 auto;min-height:0}
+  #v-map .mapwrap{height:100%}
+  #map{height:100%;min-height:180px;border-radius:0;border-left:0;border-right:0}
+  /* A line of explanation under a full-screen map is a line nobody reads and
+     a line that costs the map its last 20px. */
+  #mapNote{display:none}
+  /* An actual bottom sheet, fixed to the screen rather than sitting in flow
+     underneath a map that is already nearly a screen tall.
+     It was position:relative, which meant the map's own height pushed it off
+     the bottom: the grab handle landed about five pixels below the fold, so it
+     looked like there was nothing there, and opening it put two thirds of the
+     content past the end of the screen with no way to reach it. That is the
+     "can't scroll or see the bottom for selecting reps" — the panel was never
+     on screen to be scrolled.
+     Fixed above the tab bar, it is always reachable and scrolls inside
+     itself. */
+  .mappanel{position:fixed;left:0;right:0;
+    bottom:calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
+    margin:0;border-radius:var(--r-lg) var(--r-lg) 0 0;border-bottom:0;z-index:500;
+    box-shadow:0 -4px 18px rgba(21,23,27,.10);max-height:58dvh;
+    overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    padding-top:var(--s5)}
+  /* The grab handle, so it reads as something that pulls up. */
+  .mappanel::before{content:"";position:absolute;top:8px;left:50%;
+    transform:translateX(-50%);width:38px;height:4px;border-radius:2px;
+    background:var(--border-strong)}
+  .mappanel.shut{max-height:56px;overflow:hidden}
+  .mapsheet-toggle{position:absolute;inset:0 0 auto 0;height:56px;width:100%;
+    background:none;border:0;z-index:2}
+}
+@media (max-width:640px) and (min-width:761px){#map{height:400px}}
+@media (max-width:560px){.fgrid{grid-template-columns:1fr}}
+/* Three outcome buttons stay three across down to 340px: they are one or two
+   words each, and stacking them puts the common answers below the fold. */
+@media (max-width:340px){
+  .outcomes{grid-template-columns:1fr}
+  .outs.triple{grid-template-columns:1fr}
+  .outs.pair{grid-template-columns:1fr}
+
+  /* The header gives a little on the smallest screens: the brand truncates
+     rather than forcing the row wider. Not the page gutter, though — the map
+     is full-bleed on a phone by cancelling that gutter with a negative
+     margin, so narrowing it pushed the map 16px off the side instead. */
+  .brand{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .top-in{gap:var(--s2)}
+  .brand small{display:none}
+}
+
+/* --- the keyboard zoom, on iOS -----------------------------------------
+   Tap a field under 16px on an iPhone and Safari zooms the whole page in to
+   it. It does not zoom back out when the keyboard goes away, so the rest of
+   the form is then off the side of the screen and has to be pinched back —
+   every time, on every form.
+
+   Every field, everywhere, one rule. A checkbox and a radio have no text in
+   them and keep whatever they had.
+
+   !important, deliberately, and the only one in this file. Every component
+   that styles its own fields — label.f, .filters, .sheet, .composer, .asg-go
+   — is more specific than a bare "input", so a plain rule here loses to all of
+   them and the page still zooms. This is not a design choice competing with
+   those; it is a platform workaround that must hold everywhere, forever,
+   including in whatever form gets written next month. */
+@media (max-width:760px){
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,textarea{font-size:16px !important}
+}
+
+/* …and for the same reason, every field is a tap target. A bare <select> or
+   <input type="date"> dropped into a page with no component class around it
+   is 24px tall, which is a miss. Components that set a taller one keep it. */
+@media (max-width:760px){
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,textarea{min-height:var(--tap)}
+}
+
+/* A rotation, week by week. Each week is a row of days; each day says who has
+   it and which patch of map. Readable at a glance is the whole point — a
+   manager checking a rotation is asking "is anybody carrying two Fridays". */
+.cyweeks{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s3)}
+.cyweek{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s2)}
+.cyweek > .eyebrow{min-width:62px}
+.cyslot{display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;
+  padding:4px 9px;border:1px solid var(--border);border-radius:var(--r-sm);
+  background:var(--raised);font-size:13px;min-width:0}
+.cyslot b{font-weight:600}
+.cyslot small{color:var(--muted);font-size:13px}
+.card.cyc{margin-bottom:var(--s3)}
+@media (max-width:560px){
+  .cyweek{flex-direction:column;align-items:stretch}
+  .cyweek > .eyebrow{min-width:0}
+}
+
+/* The day timeline above the map. Routing shows one day, and which day is a
+   choice — the mode it replaced was called "Today" and could only ever be
+   today, so "is Thursday covered" had no answer on this screen. */
+.maptime{display:flex;align-items:stretch;gap:var(--s2);margin:0 0 var(--s3)}
+.maptime .tnav{flex:0 0 auto;width:34px;border:1px solid var(--border);
+  background:var(--raised);border-radius:var(--r-sm);font-size:17px;line-height:1;
+  color:var(--muted);cursor:pointer}
+.maptime .tnav:hover{color:var(--text);border-color:var(--accent)}
+.tdays{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;min-width:0}
+.tdays::-webkit-scrollbar{display:none}
+.tday{flex:0 0 auto;min-width:52px;padding:5px 6px 6px;border:1px solid var(--border);
+  background:var(--raised);border-radius:var(--r-sm);cursor:pointer;text-align:center;
+  color:var(--muted);font:inherit;line-height:1.15}
+.tday .dw{display:block;font-size:13px;letter-spacing:.02em;text-transform:uppercase}
+.tday .dn{display:block;font-size:16px;font-weight:600;color:var(--text);
+  font-variant-numeric:tabular-nums}
+.tday:hover{border-color:var(--accent)}
+/* Today is marked whether or not it is the day being looked at, so stepping a
+   fortnight out never loses the sense of where now is. */
+.tday.today .dn::after{content:"";display:block;width:4px;height:4px;border-radius:50%;
+  background:var(--accent);margin:2px auto 0}
+.tday.on{background:var(--accent);border-color:var(--accent)}
+.tday.on .dw{color:#fff;opacity:.85}
+.tday.on .dn{color:#fff}
+.tday.on.today .dn::after{background:#fff}
+@media (max-width:760px){
+  .maptime{margin-bottom:var(--s2)}
+  .tday{min-width:var(--tap);padding-top:7px;padding-bottom:8px}
+  /* Every row above the map costs the map its height, and on a phone the map
+     is the screen. The heading says "Map" directly under a tab bar that
+     already says Map, so it goes; the subtitle stays, because it is the only
+     place that says how much of the territory has been covered. */
+  #v-map > .row-between > div > h2.sec{display:none}
+  #v-map > .row-between{gap:var(--s2);margin-bottom:var(--s2)}
+  #v-map > .row-between > div > .sub{margin:0}
+  .mapmodes{margin-top:var(--s2)}
+}
+/* Handing a whole cluster to somebody, from the circle itself. */
+.pin-assign{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
+.pin-assign span{display:block;margin-bottom:3px}
+.pin-assign select{width:100%;font:inherit;font-size:13px;padding:5px 6px;
+  border:1px solid var(--border);border-radius:var(--r-sm);background:var(--raised);
+  color:var(--text)}
+
+/* Follow-ups at the top of somebody's own queue. Quieter than the manager's
+   block on the dashboard: this sits above the work the person came here to
+   do, so it has to be readable at a glance and then got past. */
+.fustrip{border:1px solid var(--border);background:var(--raised);
+  border-radius:var(--r);padding:var(--s3) var(--s4);margin:0 0 var(--s4)}
+.fustrip.is-late{border-color:var(--warning-line);background:var(--warning-bg)}
+.fustrip > h3{margin:0 0 var(--s2);font-size:15px;letter-spacing:-.01em}
+.furow{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) 0;
+  border-top:1px solid var(--border);min-height:var(--tap);flex-wrap:wrap;
+  color:inherit;text-decoration:none}
+.fustrip.is-late .furow{border-top-color:var(--warning-line)}
+.furow:first-of-type{border-top:0}
+.furow .nm{flex:1;min-width:140px}
+.furow .nm strong{display:block;font-size:14.5px;font-weight:600}
+.furow .nm small{display:block;font-size:13px;color:var(--muted);margin-top:1px}
+.fustrip.is-late .furow .nm small{color:#5E4A08}
+.furow:hover .nm strong{text-decoration:underline}
+.fustrip .footnote{margin:var(--s2) 0 0}
+
+/* A day or a week: the same events as full rows, not chips in a grid cell.
+   A month cell holds two chips and a "+4 more", which is the wrong grain for
+   "what is happening now". */
+.calspan{display:grid;gap:var(--s2);align-items:start}
+.calspan.is-week{grid-template-columns:repeat(7,minmax(0,1fr))}
+.calspan.is-day{grid-template-columns:minmax(0,1fr)}
+.calcol{border:1px solid var(--border);border-radius:var(--r);background:var(--raised);
+  overflow:hidden;min-width:0}
+.calcol.is-today{border-color:var(--accent)}
+.calcol.is-picked{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.calcol-h{display:flex;align-items:baseline;gap:6px;padding:var(--s2) var(--s3);
+  border-bottom:1px solid var(--border);background:var(--surface);flex-wrap:wrap}
+.calcol-h b{font-size:13px;font-weight:600}
+.calcol-h span{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;
+  margin-left:auto;color:var(--muted)}
+.calcol.is-today .calcol-h span{color:var(--accent)}
+.calcol-h .pick{display:flex;align-items:center;min-width:var(--tap);min-height:var(--tap);
+  margin:calc(var(--s2) * -1) 0;cursor:pointer}
+.calcol-h .pick input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+/* Chips stack the way they do in a month cell, and the column holds them
+   rather than being pushed wide by one long practice name. */
+.calcol-b{padding:var(--s2);display:flex;flex-direction:column;gap:3px;min-width:0}
+
+/* Where a route began, when that is not the pharmacy. A triangle rather than
+   another round pin, so it reads as a different kind of thing at a glance on
+   a map already full of circles. */
+.startpin{display:flex;align-items:center;justify-content:center;width:26px;height:26px;
+  color:var(--accent);font-size:15px;line-height:1;
+  background:var(--raised);border:2px solid var(--accent);border-radius:50%;
+  box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.calcol-none{margin:0;padding:var(--s2);color:var(--muted);font-size:13px}
+.calcol .calrow{width:100%}
+@media (max-width:760px){
+  /* Seven columns on a phone is seven slivers. A week stacks into seven rows,
+     which is the same information in the order it happens. */
+  .calspan.is-week{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Picking days and saying what goes on them. The calendar could say Thursday
+   was empty and nothing more — you went to Assign and typed the date back in. */
+.calpick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);
+  margin:0 0 var(--s3)}
+.calpick[hidden]{display:none}
+.calpick-n{font-size:13px;font-weight:600;white-space:nowrap}
+.calpick select{font:inherit;font-size:13px;padding:5px 8px;min-height:var(--tap);
+  border:1px solid var(--border);border-radius:var(--r-sm);background:var(--raised);
+  color:var(--text);min-width:120px}
+
+/* The map's controls: the mode pills, and room beside them for a layer an
+   optional feature may add. One flex row so the two stay together on the
+   right of the header rather than the modes drifting to the middle. */
+.mapcontrols{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+
+/* Somebody is calling us back. Top of the caller's screen, always open —
+   the value of it is entirely how fast it is. */
+.ringback{border:1px solid var(--border);border-radius:var(--r);background:var(--raised);
+  padding:var(--s4);margin-bottom:var(--s5)}
+.ringback[hidden]{display:none}
+.ringback label{display:block;margin-bottom:var(--s2)}
+.ringback label small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+/* The app's own control height. A bare <input> came out at 29px, under the
+   32px the desk audit enforces and well under the 44px a phone needs — this
+   is the one control a caller uses with a person already on the line. */
+.ringback input{width:100%;max-width:26em;min-height:40px;padding:8px 12px;
+  font-size:16px}
+@media (max-width:760px){.ringback input{min-height:var(--tap,44px)}}
+.rbhit{border-top:1px solid var(--border);padding:var(--s3) 0}
+.rbhit:first-child{border-top:0;padding-top:var(--s4)}
+.rbhit small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.rbhit .sub{margin:var(--s2) 0 0;font-size:13px}
+.rbrouter{color:var(--text)}
+.rbmsgs{display:flex;flex-direction:column;gap:6px;margin:var(--s2) 0}
+.rbmsgs button{text-align:left;justify-content:flex-start}
+
+/* ---- the cheat sheet editor (Data → Cheat sheets) ---- */
+/* Eight cards, each one a therapy line. What is missing is on the card at
+   the top, not in a paragraph above the list: the consequence of a hole is
+   a rep being told there is no sheet for the line that office prescribes,
+   and that should be visible without reading. */
+.csedit{margin-top:var(--s4)}
+.csedit-head{display:flex;align-items:center;justify-content:space-between;
+  gap:var(--s3);margin-bottom:var(--s3);flex-wrap:wrap}
+.csedit-head h4{margin:0;font-size:16px;letter-spacing:-.01em}
+.csedit .f{margin-bottom:var(--s3)}
+.csedit .eyebrow small{font-weight:400;color:var(--muted)}
+.csedit .eyebrow small::before{content:'· '}
+.csnote{font-size:13px;color:var(--muted);align-self:center}
+
+/* ---- the practice record (the sheet a rep opens from a stop) ---- */
+/* Three blocks before the dossier: who to ask for, what happens next, what
+   already happened. The panel used to lead with tier and prescriber counts,
+   which are true and are not what anybody opens a practice to find out
+   thirty seconds before walking in. */
+.psite-head{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
+.psite-head h3{margin:0}
+.pblock{margin-top:var(--s3);padding:var(--s4)}
+.pblock .eyebrow{display:block;margin-bottom:var(--s2);text-transform:uppercase;
+  letter-spacing:.04em}
+.pblock .sub{margin:0}
+.pblock .footnote{margin:var(--s2) 0 0}
+/* Label left, answer right, so a column of answers lines up and can be read
+   without reading the labels twice. */
+.prow{display:flex;justify-content:space-between;align-items:baseline;
+  gap:var(--s3);padding:5px 0;font-size:14.5px}
+.prow + .prow{border-top:1px solid var(--border)}
+.prow .pk{color:var(--muted)}
+.prow .pv{text-align:right;font-weight:550}
+
+/* One dated history out of three tables. A referral, a visit and a call are
+   three lists and one story, and reading them separately means working out
+   by eye which call produced which visit. */
+.phist{list-style:none;margin:0;padding:0}
+.phist li{display:flex;gap:var(--s3);padding:6px 0;font-size:14px;line-height:1.45}
+.phist li + li{border-top:1px solid var(--border)}
+.phist .pwhen{flex:0 0 68px;color:var(--muted);font-size:13px;white-space:nowrap}
+.phist .pwhat{flex:1;min-width:0}
+/* The one row that is an outcome rather than an effort. */
+.phist .hi-ref .pwhat b{color:var(--success)}
+
+/* ---- call backs due, across the top of the caller's screen ---- */
+/* The only thing on that screen with a deadline on it. An office told "I'll
+   ring you back at two" and rung at four has been let down by the app as
+   much as by the caller, and a count alone never made that urgent enough to
+   act on — so the practices are named and the hours are on them. */
+.duebar{margin:0 0 var(--s4);padding:var(--s3) var(--s4);
+  background:var(--warning-bg);border:1px solid var(--warning);
+  border-radius:var(--r-sm);font-size:14px;line-height:1.6}
+.duebar[hidden]{display:none}
+.duebar b{color:var(--warning)}
+.duebar .link{font-size:14px}
+
+/* What came before a referral, on the intake form. Shown while the paper is
+   still in front of whoever is typing — afterwards it is a column on a list,
+   here it is a thing somebody can still say is wrong. */
+.beforebox{margin:var(--s2) 0 var(--s4);padding:var(--s3) var(--s4)}
+.beforebox .eyebrow{display:block;margin-bottom:6px;text-transform:uppercase;
+  letter-spacing:.04em}
+.beforebox .cs-row{margin:0}
+.beforebox .footnote{margin:6px 0 0}
+
+/* How many practices are carrying right now — a different number from the
+   stops listed above it, because a practice somebody got to another way has
+   stopped carrying, and counting those as still owed would be nagging about
+   work already done. */
+.carrynow{display:inline-block;margin-left:4px;font-weight:600;color:var(--warning)}
+
+/* --- practice progression ------------------------------------------------
+   One new component, the six-segment bar. Everything else on the stage
+   block reuses .stats, .note and .grid. The bar is segments rather than a
+   single filled track because the stages are named positions, not a
+   percentage, and a continuous bar invites the question "73% of what?". */
+.stagehead{display:flex;align-items:baseline;justify-content:space-between;
+  gap:var(--s3);flex-wrap:wrap}
+.stagehead h4{margin:0;font-size:17px;font-weight:650;letter-spacing:-.02em}
+.stagehead .meta{font-size:13px;color:var(--muted)}
+.stagebar{display:grid;gap:4px;margin:var(--s3) 0 0;
+  grid-template-columns:repeat(6,1fr)}
+.stagebar i{height:6px;border-radius:3px;background:var(--border);display:block}
+.stagebar i.on{background:var(--accent)}
+.stagebar.held i.on{background:var(--muted)}
+.stagesteps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;
+  margin-top:6px;font-size:11px;color:var(--muted);line-height:1.2}
+.stagesteps span.now{color:var(--ink);font-weight:650}
+/* Under about 420px six labels cannot be read, so the bar keeps its six
+   segments and the words collapse to the one that matters. */
+@media (max-width:420px){
+  .stagesteps span{display:none}
+  .stagesteps span.now{display:block;grid-column:1 / -1}
+}
+.qgrid{display:grid;gap:var(--s3) var(--s4);
+  grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+.qgrid .q span{display:block;font-size:12px;color:var(--muted)}
+.qgrid .q b{display:block;font-weight:600;margin-top:2px}
+.qgrid .q.unset b{font-weight:400;color:var(--muted)}
+.staghist{margin:0;padding:0;list-style:none}
+.staghist li{display:flex;gap:var(--s3);padding:7px 0;
+  border-bottom:1px solid var(--border);font-size:13px}
+.staghist li:last-child{border-bottom:0}
+.staghist time{flex:0 0 62px;color:var(--muted)}
+/* The "why didn't it move" chips wrap, unlike the two- and three-across
+   groups above them: six short answers in a fixed grid would either be six
+   unreadable columns or three rows of awkward gaps. */
+.outs.wrapchips{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.outs.wrapchips .out{flex:0 1 auto;padding:var(--s2) var(--s3)}
+.qnudge:empty{display:none}
+/* The four-questions row inside the debrief: label on the left, the link on
+   the right, and both allowed to wrap on a narrow phone rather than the
+   link being squeezed against the edge. */
+.qnudge .qrow{display:flex;align-items:baseline;justify-content:space-between;
+  gap:var(--s2);flex-wrap:wrap;margin:0 0 var(--s4);font-size:13.5px}
+.qnudge .qrow > span{min-width:0;flex:1 1 auto}
+/* The stage strip on the exec's stop card. Tighter than the block on the
+   practice page: this one is read standing up, in a car park, and the six
+   stage names do not fit on a phone beside everything else the card holds. */
+.stagestrip{margin:0 0 var(--s4)}
+.stagestrip .stagehead h4{font-size:15px}
+.stagestrip .stagebar{margin-top:var(--s2)}
+.stagestrip .goal{margin:var(--s2) 0 0;font-size:13.5px;color:#5E4A08;
+  background:var(--warning-bg);border:1px solid var(--warning-line);
+  border-radius:var(--r-sm);padding:8px var(--s3);line-height:1.45}
+/* Six stage counts in one row. The default .kpi fits five, which left the
+   sixth alone on a line of its own and made the row read as two groups. */
+.kpi.six{grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))}
+
+/* --- a prescriber's lines, each with where that line goes ------------------
+   One row per therapy line. The destination belongs to the line, not to the
+   prescriber: Dr Example's IG goes to a competitor and his asthma stays in the
+   health system, and a single rollup arrow could only ever show one of them.
+   A competitor is marked because that is the only row worth a visit. */
+.roster .lines{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;gap:var(--s3)}
+.roster .lines .hd{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.roster .lines .tag{font-weight:650;font-size:13px;color:var(--ink)}
+.roster .lines li.rival .tag{color:var(--danger)}
+.roster .lines .vol{color:var(--muted);font-size:12px;white-space:nowrap}
+.roster .lines .vol.none{font-style:italic}
+.roster .lines .byhand{font-size:11px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.04em}
+.roster .lines .chg{margin-left:auto}
+/* The bar carries the finding: the filled part is the share going to the
+   named place, the empty part is what the file does not account for. A
+   competitor is the only colour that shouts, because it is the only one
+   worth a visit. */
+.roster .lines .track{display:flex;height:18px;border-radius:var(--r-sm);
+  overflow:hidden;background:var(--sunken);font-size:11px;font-weight:600}
+.roster .lines .seg{display:flex;align-items:center;padding:0 7px;color:#fff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;
+  line-height:18px}
+.roster .lines .seg.rival{background:var(--danger)}
+.roster .lines .seg.hospital{background:#4A5B7A}
+.roster .lines .seg.practice{background:#5F6763}
+.roster .lines .seg.unknown{background:var(--border);color:var(--muted)}
+.roster .lines .seg.rest{background:transparent;color:var(--muted);font-weight:500}
+/* where the share is too small for the name to fit inside the bar */
+.roster .lines .under{margin-top:3px;color:var(--muted);font-size:12px}
+.roster .lines li.rival .under{color:var(--danger)}
+.roster .lines .under.plain{margin-top:0}
+.roster .lines .lnote{margin-top:4px;color:var(--muted);font-style:italic;font-size:12px}
+@media (max-width:520px){
+  /* the bar keeps working at any width; only the header can crowd */
+  .roster .lines .hd{flex-wrap:wrap;gap:6px}
+  .roster .lines .chg{margin-left:auto}
+}
+/* the change-one-line panel */
+.lineform{margin:var(--s2) 0 var(--s2) var(--s3);padding:var(--s3);
+  background:var(--sunken);border-radius:var(--r-sm)}
+.lineform .prow{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:flex-end}
+.lineform input{min-height:36px;padding:0 8px;border:1px solid var(--border);
+  border-radius:var(--r-sm);background:var(--raised);font-size:13.5px}
+.lineform input.org{flex:1 1 220px}
+.lineform input.pct{width:100%}
+/* the share is two or three digits; without a basis the label takes an equal
+   share of the row and a 33 sits in a field wide enough for a sentence */
+.lineform label.f:has(.pct){flex:0 0 92px}
+.lineform label.f:has(.org){flex:1 1 220px}
+.lineform label.f:has(.pick){flex:0 0 170px}
+.lineform input.note{flex:1 1 100%}
+
+/* --- handing calls out by patch -------------------------------------------
+   The cluster list under "Hand out a batch". Grouped by county because forty
+   clusters in one flat list is not navigable, and each row says how many
+   practices in it would actually go over under the filters currently set —
+   a count that disagrees with the result is worse than no count.
+
+   Sizes here are the app's floors, not a designer's preference: nothing
+   under 13px and no tap target under 44 on a phone. The first draft of this
+   card used 11px county headings and 38px rows and test/ui-audit.js was
+   right to refuse it. */
+.lbl{font-size:13px;color:var(--muted)}
+.clist{margin-top:12px;border:1px solid var(--border);border-radius:var(--r-sm);
+  max-height:340px;overflow:auto;background:var(--raised)}
+.clist label{display:flex;align-items:center;gap:10px;padding:0 12px;min-height:46px;
+  border-bottom:1px solid var(--border);font-size:13.5px;cursor:pointer}
+.clist label:last-child{border-bottom:0}
+.clist label:hover{background:var(--sunken)}
+.clist .nm{flex:1;min-width:0}
+.clist .n{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clist .seen{font-size:13px;color:var(--muted);white-space:nowrap}
+.clist .zhead{padding:8px 12px;background:var(--sunken);font-size:13px;font-weight:650;
+  letter-spacing:.03em;color:var(--muted);position:sticky;top:0}
+.tierset{display:inline-flex;align-items:stretch;border:1px solid var(--border);
+  border-radius:var(--r-sm);overflow:hidden;background:var(--raised)}
+.tierset button{display:flex;align-items:center;justify-content:center;border:0;
+  background:none;padding:0 14px;min-width:46px;height:46px;font-size:14px;
+  font-weight:600;font-family:inherit;color:var(--muted);cursor:pointer;
+  border-right:1px solid var(--border)}
+.tierset button:last-child{border-right:0}
+.tierset button[aria-pressed=true]{background:var(--accent);color:#fff}
+
+/* The same idea as .tierset, for a set that is neither short nor fixed.
+   .tierset is one joined bar that cannot wrap — right for A/B/C, wrong for
+   fourteen county names: on a phone they were squeezed to the 46px floor,
+   eleven of them cut off mid-word and seven clipped out of the bottom of the
+   row. These are separate pills that wrap onto as many lines as they need. */
+/* The map key. A button on the map that opens the key as a sheet, rather
+   than a panel under the map: expanded in the page it was a screenful on a
+   phone, it pushed the map up out of view, and there was no way back down
+   to shut it. A sheet closes on the X, on Escape and on a tap outside.
+   Top-right of the map because the zoom buttons own the top-left and the
+   attribution the bottom; 450 to sit over the tiles, same as .mapbadge. */
+.mapkeybtn{position:absolute;top:var(--s3);right:var(--s3);z-index:450;
+  min-height:44px;padding:0 14px;border:1px solid var(--border);
+  border-radius:var(--r-pill);background:var(--surface);color:var(--ink);
+  font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;
+  box-shadow:var(--sh-1)}
+.mapkeybtn:hover{border-color:var(--accent);color:var(--accent)}
+/* The swatches are written by keyHtml from the map's own colour constants,
+   so the only thing set here is the shape of them. */
+.mapkey-body .keyhead{margin:var(--s4) 0 6px;font-size:13px;font-weight:600;
+  color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.mapkey-body .kr{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14px}
+.mapkey-body .kr b{flex:0 0 132px;font-weight:600}
+.mapkey-body .kr span:last-child{color:var(--muted)}
+.mapkey-body .kw{width:18px;height:18px;border-radius:50%;flex:0 0 18px;box-sizing:border-box}
+/* On a phone the description wraps to two or three lines, so the swatch and
+   the name sit at the top of the row rather than floating in the middle of
+   it, and the name column gives back the width the wrapping needs. */
+@media (max-width:480px){
+  .mapkey-body .kr{align-items:flex-start}
+  .mapkey-body .kr b{flex:0 0 104px}
+  .mapkey-body .kw{margin-top:2px}
+}
+
+/* A way out of a sheet that is reference rather than a form. Pinned, because
+   the key is a screenful on a phone and a Close button at the end of it is
+   the one place somebody hunting for the way out will not scroll to. Mirrors
+   .sheetfoot's trick of cancelling the sheet's own padding. */
+.sheet-head{position:sticky;top:calc(var(--s5) * -1);z-index:4;display:flex;
+  align-items:flex-start;justify-content:space-between;gap:var(--s3);
+  margin:calc(var(--s5) * -1) calc(var(--s5) * -1) 0;
+  padding:var(--s5) var(--s5) var(--s2);background:var(--surface)}
+.sheet-head h3{margin:0}
+.sheet-x{flex:0 0 auto;width:44px;height:44px;margin:-10px -10px 0 0;border:0;
+  background:none;font-size:26px;line-height:1;color:var(--muted);cursor:pointer;
+  border-radius:var(--r-sm);font-family:inherit}
+.sheet-x:hover{background:var(--sunken);color:var(--ink)}
+
+.chipset{display:flex;flex-wrap:wrap;gap:6px}
+.chipset button{border:1px solid var(--border);background:var(--raised);
+  border-radius:var(--r-pill);padding:0 14px;min-height:44px;font-size:14px;
+  font-weight:600;font-family:inherit;color:var(--muted);cursor:pointer;
+  white-space:nowrap}
+.chipset button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);
+  color:#fff}
+@media (max-width:560px){
+  /* the county, the name and the count need the width more than the
+     last-visit note does */
+  .clist .seen{display:none}
+}
+
+/* --- the order of importance of the clusters ------------------------------
+   The ↑/↓ buttons reorder; dragging does the same with a mouse. Touch has no
+   HTML5 drag at all, so on a phone the buttons are the only way in — an
+   unranked row's ↑ must stay live, because that is what puts it in the order.
+   The swatch on each row is the colour that cluster's ring
+   takes on the map, so the list and the map cannot tell different stories.
+   Sizes follow the app's floors: nothing under 13px, nothing to press under
+   44 on a phone. */
+.ranklist{list-style:none;margin:var(--s3) 0 0;padding:0;display:grid;gap:6px}
+.ranklist li{display:flex;align-items:center;gap:10px;padding:0 12px;min-height:50px;
+  background:var(--raised);border:1px solid var(--border);border-radius:var(--r-sm);
+  font-size:13.5px}
+.ranklist li.dragging{opacity:.45}
+.ranklist li.over{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-bg)}
+.ranklist .grip{cursor:grab;color:var(--muted);font-size:16px;line-height:1;
+  padding:0 2px;user-select:none}
+.ranklist .pos{min-width:26px;font-weight:650;font-variant-numeric:tabular-nums;
+  color:var(--muted)}
+.ranklist .swatch{width:14px;height:14px;border-radius:50%;flex:0 0 auto;
+  border:2px solid currentColor}
+.ranklist .nm{flex:1;min-width:0;font-weight:600}
+.ranklist .facts{color:var(--muted);white-space:nowrap;font-size:13px}
+.ranklist .note{background:none;border:0;padding:0;margin:0;color:var(--muted);
+  font-size:13px;font-style:italic;max-width:30%;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+/* Keyboard and touch both need a way that is not dragging. */
+.ranklist .mv{min-width:44px;min-height:44px;display:flex;align-items:center;
+  justify-content:center;background:none;border:0;color:var(--muted);cursor:pointer;
+  font-size:15px;font-family:inherit}
+.ranklist .mv:disabled{opacity:.3;cursor:default}
+.ranklist.unranked li{background:var(--sunken)}
+@media (max-width:620px){
+  .ranklist .facts,.ranklist .note{display:none}
+}
+/* the hand-set importance, on the map pin */
+.clu-pop .clu-rank{margin:2px 0 4px;font-size:13px;color:var(--muted)}
+.clu-pop .clu-rank b{color:var(--ink)}

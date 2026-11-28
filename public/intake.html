@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171B">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Route">
+<title>Referrals — Route Board 2.0</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body>
+<header class="top"><div class="wrap wrap-wide"></div></header>
+<main class="wrap wrap-wide">
+  <!-- What this person owes somebody else, above their own work. A promise
+       made on the phone, a revisit date written at a door and a referral to
+       chase are the same kind of thing; they used to live only on the screen
+       that created them. Filled by mountFollowups in common.js. -->
+  <div id="myFollowups" hidden></div>
+  <div class="row-between">
+    <div><h2 class="sec">Referrals</h2></div>
+    <button class="btn blue" id="btnNew">Log a referral</button>
+  </div>
+
+  <!-- What has stopped moving, first. Everything under this is a record;
+       this is the part somebody has to do something about today. -->
+  <div id="needs"></div>
+
+  <!-- One row: this month against the target, and how much is waiting. -->
+  <div id="stats"></div>
+
+  <h2 class="sec secgap">Everything logged</h2>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search practice, prescriber or therapy">
+    <select id="fStatus"><option value="">Any status</option></select>
+  </div>
+  <div id="list"></div>
+
+  <!-- Manager analysis. It used to sit above the intake desk's own work,
+       which is the wrong way round on this screen: it answers a question
+       about the program, not a question about today. Managers read the
+       sharper version of it under Review. -->
+  <details class="foldout secgap" id="loopBox">
+    <summary>How referrals are arriving</summary>
+    <div id="loop"><p class="sub">Loading…</p></div>
+  </details>
+</main>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/intake.js"></script>
+</body></html>

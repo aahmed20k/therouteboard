@@ -1,0 +1,30 @@
+const { normalizeAddress } = require('../src/normalize');
+const cases = [
+  ['3120 GOVERNORS PLACE BLVD', '3120 GOVERNORS PLACE BLVD'],
+  ['3075 GOVERNORS PLACE BLVD SUITE 110', '3075 GOVERNORS PLACE BLVD'],
+  ['888 E COURT ST', '888 E COURT ST'],
+  ['4130 DRY RIDGE RD', '4130 DRY RIDGE RD'],
+  ['200 MEDICAL CENTER DR STE 325', '200 MEDICAL CENTER DR'],
+  ['8250 KENWOOD CROSSING WAY STE 200', '8250 KENWOOD CROSSING WAY'],
+  ['7589 TYLERS PLACE BLVD', '7589 TYLERS PLACE BLVD'],
+  ['1975 MIAMISBURG CENTERVILLE RD', '1975 MIAMISBURG CENTERVILLE RD'],
+  ['7423 S MASON MONTGOMERY RD STE B', '7423 S MASON MONTGOMERY RD'],
+  ['3333 BURNET AVE', '3333 BURNET AVE'],
+  ['3333 BURNET AVE ML 7015', '3333 BURNET AVE'],
+  ['3333 BURNET AVE # MLC2010', '3333 BURNET AVE'],
+  ['3333 BURNET AVENUE ML 5037', '3333 BURNET AVE'],
+  ["3333 BURNET AVE. CHILDREN'S HOSPITAL MEDICAL CENTER, ML 2018", '3333 BURNET AVE'],
+  ['3333 BURNET AVE EPIDERMOLYSIS BULLOSA CENTER ML 15005', '3333 BURNET AVE'],
+  ['234 GOODMAN ST MAIL LOCATION 0796', '234 GOODMAN ST'],
+  ['630 EAST AVE', '630 E AVE'],
+  ['6551 CENTERVILLE BUSINESS PKWY', '6551 CENTERVILLE BUSINESS PKWY'],
+];
+let fail = 0;
+for (const [input, want] of cases) {
+  const got = normalizeAddress(input);
+  const ok = got === want;
+  if (!ok) fail++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'}  ${input}\n        -> ${got}${ok ? '' : `   (want ${want})`}`);
+}
+console.log(`\n${cases.length - fail}/${cases.length} passed`);
+process.exit(fail ? 1 : 0);

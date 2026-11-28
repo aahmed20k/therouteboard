@@ -1,0 +1,66 @@
+# Not in use. Kept as a starting point for hosting; nothing is deployed from here.
+# Render blueprint — app and database together, in one region.
+#
+# This provisions both the web service and the Postgres it talks to, wires the
+# connection string between them, generates the session secret, and runs
+# migrations on every deploy. Point Render at this file (New -> Blueprint) and
+# the only things it asks you for are the two BOOTSTRAP values.
+#
+# Both are paid plans on purpose: the free web instance sleeps after 15 minutes
+# idle, and a free Render database is deleted 30 days after it is created. Check
+# today's prices on Render's pricing page — they repriced during 2026 and renamed
+# the plans. To try it free first, see DEPLOY.md, which uses a free web instance
+# and a free Neon database instead.
+#
+# Keep `region` identical in both blocks. The app then reaches the database over
+# Render's private network, which is both faster and not exposed to the internet.
+
+services:
+  - type: web
+    name: fieldroutes-app
+    runtime: node
+    region: ohio               # match the database below
+    plan: 0.5c-512mb           # the cheapest paid instance; does not sleep
+    buildCommand: npm ci
+    startCommand: npm run migrate && npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true    # Render generates and stores this for you
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fieldroutes-db
+          property: connectionString   # the private one: same region, no TLS
+      - key: PG_SSL
+        value: "off"           # a private Render database does not offer TLS
+      - key: BUSINESS_TZ
+        value: America/New_York
+      # Your first account, created on boot only while the users table is empty.
+      # Render's shell is a paid add-on, so this is how you get in. Delete
+      # BOOTSTRAP_PASSWORD from the dashboard once you have signed in.
+      - key: BOOTSTRAP_EMAIL
+        sync: false
+      - key: BOOTSTRAP_PASSWORD
+        sync: false
+      # Alerts that reach a phone with the app closed. Optional: leave these
+      # unset and the app runs exactly as before, with the bell in the header
+      # still showing people what has been handed to them. To switch them on,
+      # run `npm run push:keys` once and paste the output in here.
+      #
+      # sync: false, not generateValue, on purpose. These must be the SAME pair
+      # for the life of the app — a regenerated pair silently switches alerts
+      # off on every phone that already has them on.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+
+databases:
+  - name: fieldroutes-db
+    region: ohio               # match the web service above
+    plan: basic-256mb          # smallest paid plan; not deleted, does not idle
+    postgresMajorVersion: "16"

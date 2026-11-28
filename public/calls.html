@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171B">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Calls">
+<title>Calls — Route Board 2.0</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body>
+<header class="top"><div class="wrap wrap-wide"></div></header>
+<main class="wrap wrap-wide">
+  <!-- What this person owes somebody else, above their own work. A promise
+       made on the phone, a revisit date written at a door and a referral to
+       chase are the same kind of thing; they used to live only on the screen
+       that created them. Filled by mountFollowups in common.js. -->
+  <div id="myFollowups" hidden></div>
+
+  <!-- An empty place for an optional feature to put a strip of its own at the
+       top of this screen. Renders nothing at all unless an add-on has
+       registered into it; see RB.ext in public/js/common.js. -->
+  <div id="ext-calls-header" hidden></div>
+
+  <!-- Somebody is on the line right now.
+       Top of the screen and always open, because the whole value of this is
+       how fast it is: the caller has the number on the handset display and a
+       person waiting while they work out who it is. -->
+  <section class="ringback" id="ringback" hidden>
+    <label for="rbQ"><strong>Someone's calling us back?</strong>
+      <small>Type the last few digits off the display, or part of the name.</small></label>
+    <input id="rbQ" type="search" inputmode="tel" autocomplete="off"
+           placeholder="e.g. 4266 or Riverhills" aria-label="Find who is calling">
+    <div id="rbOut"></div>
+  </section>
+
+  <!-- On a phone this is one button. A caller's whole job is on the next
+       screenful — the practice, the number, the outcome buttons — and three
+       stacked dropdowns above it pushed the number they are about to dial
+       below the fold. The controls are the same elements, moved into a sheet
+       and moved back; there is never a second copy to keep in step. -->
+  <div class="callbar" id="callbar" hidden>
+    <button class="btn ghost" id="btnCallFilters">Filter<span id="cfN"></span></button>
+  </div>
+
+  <!-- which view, and the two filters that narrow the queue -->
+  <div id="callFilterSlot">
+    <nav class="subnav" id="subnav" hidden>
+      <button class="link" data-view="queue" aria-current="page">The queue</button>
+      <button class="link" data-view="progress" hidden>Progress</button>
+      <button class="link" data-view="mine">My calls</button>
+      <button class="link" data-view="all">Everyone's</button>
+      <button class="link" data-view="confirm">Confirming tomorrow</button>
+      <button class="link" data-view="appts">Appointments</button>
+      <span class="subnav-right">
+        <select id="fZone" aria-label="Zone"><option value="">All zones</option></select>
+        <select id="fNeed" aria-label="What is missing">
+          <option value="">Anything missing</option>
+          <option value="name">Name unconfirmed</option>
+          <option value="contact">No referral contact</option>
+          <option value="policy">Don't know if they see reps</option>
+          <option value="window">No best time</option>
+          <option value="days">Don't know which days</option>
+        </select>
+      </span>
+    </nav>
+  </div>
+
+  <!-- An hour somebody promised. The only thing on this screen with a
+       deadline on it, so it sits above the split rather than inside the
+       list, where it would scroll away behind the practice being rung. -->
+  <div id="dueBar" class="duebar" hidden></div>
+
+  <!-- what a manager or owner sees instead of the dialer: is it being worked -->
+  <section id="progress" hidden></section>
+
+  <!-- Two columns on a desk: the practice being rung stays put on the left
+       while the queue scrolls on the right. One column on a phone, and one
+       column for every view that is a log rather than a dialer — the class
+       is put on and taken off in calls.js. -->
+  <div id="split">
+    <div class="callnow">
+      <h2 class="sec" id="dayHead" hidden>Today's calls</h2>
+      <p class="sub" id="daySub" hidden></p>
+
+      <!-- the shift so far, in the same strip the rep's route uses -->
+      <div id="shift" hidden></div>
+
+      <!-- one practice at a time -->
+      <section id="dialer" hidden></section>
+    </div>
+
+    <div class="callqueue">
+      <h2 class="sec" id="listHead">Call list</h2>
+      <p class="sub" id="sub">Loading…</p>
+      <div class="alist" id="list"></div>
+      <p class="footnote" id="foot"></p>
+    </div>
+  </div>
+</main>
+
+<script src="/static/js/common.js"></script>
+<script src="/static/js/calls.js"></script>
+</body></html>

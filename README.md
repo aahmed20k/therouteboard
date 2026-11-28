@@ -1,0 +1,197 @@
+# Route Board
+
+Route planning and visit accountability for teams whose reps visit offices in
+person.
+
+A manager plans each rep's day by cluster. Callers phone offices ahead of a
+visit to find out who to ask for and when to come. Reps follow the route on
+their phone, check in on arrival (the location is checked against the office
+address), and fill in a short debrief. Intake logs the leads that come in and
+credits them back to the visits and calls that came before.
+
+Everything is server-side and multi-user: when a rep logs a visit at 2pm, the
+manager sees it at 2:01.
+
+## Roles
+
+| Role | Can do |
+|---|---|
+| **manager** | Everything: plan and assign routes and call lists, set up rotations, edit offices, import lists, manage people and settings, see all activity. |
+| **rep** | Their own route, check in and debrief, add contacts, browse offices. |
+| **caller** | Work the call list, log calls, record what an office says about itself. |
+| **intake** | Log incoming leads and look up contacts. |
+| **owner** | Read-only: dashboard, review and visit log. |
+
+Each role lands on its own page and the server enforces what it can do; the
+permission table is in `src/auth.js`.
+
+## How a day works
+
+**Zones and clusters.** Offices are grouped into zones (by county) and, inside
+those, clusters: the handful you would park once for. Days are packed a whole
+cluster at a time, nearest cluster next. The cluster radius, size cap and merge
+distance are settings.
+
+**Rotations.** A cycle is a few weeks of working days that repeats ("Sam has
+the north end every other Tuesday"). What repeats is the geography; which
+offices inside it get visited is picked fresh each cycle from whoever is due.
+
+**The priority score** decides what goes on a day. It is a transparent formula,
+not a model, so a rep can argue with it:
+
+```
+score = tier value × staleness × modifiers
+```
+
+The modifiers are size (how many contacts there are to win), who currently
+holds the business (a competitor, a hospital, the office itself, nobody known),
+and fit (whether the office's contacts are on your product lines). The weights
+live in the `settings` table and can be changed without a redeploy.
+
+**A stop is a lifecycle, not a button.**
+
+```
+route  ->  en route  ->  arrived  ->  at the office  ->  debrief  ->  next stop
+           live ETA      geofence     cheat sheet        a few taps
+                         or "I'm
+                          here"
+```
+
+Arrival fires on its own within 150 m of an office with real coordinates. At an
+office that only has a ZIP centroid the rep taps **I'm here**, and their GPS fix
+becomes that office's location, so it corrects itself after one visit.
+
+**The geofence is real.** The browser reports coordinates; the server works out
+the distance. A check-in with no location is logged and flagged unverified,
+never silently passed.
+
+**Follow-ups.** One list of what anybody owes anybody else: call-backs
+promised, visits an office booked, revisit dates, leads to chase, addresses to
+fix, and anything that has stopped moving. Derived from the rows that already
+exist, so an item leaves the list the moment the work is logged
+(`src/followups.js`).
+
+**Location is foreground-only.** GPS is read while the route screen is open.
+A short breadcrumb trail is kept while a day is open and deleted after 30 days
+(`settings.trail.retention_days`). Tell whoever you hire before their first day.
+
+## No patient data
+
+The schema has no column for a patient, and `src/nophi.js` refuses free-text
+notes that contain a social security number, a date of birth or a medical
+record number. It is a soft guard, not a compliance control: it catches the
+unmistakable shapes and says why, and it deliberately lets phone numbers, visit
+dates and IDs through. Keep it that way if you work with clinics.
+
+## Running it locally
+
+Needs Node 20+ and a Postgres you can reach. Use a local database.
+
+```bash
+npm install
+cp .env.example .env          # set DATABASE_URL and SESSION_SECRET
+npm run migrate
+npm start                     # http://localhost:3000
+node scripts/add-user.js you@example.com "Your Name" manager "a-long-password"
+```
+
+Generate a session secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+A fresh database starts with neutral defaults for a made-up company (Acme
+Field Services). Change the home base, call script and the rest under Manage.
+
+## Importing a list
+
+Manage → Data → pick a spreadsheet → **Check the file**. You see how its
+columns were read, how many offices and contacts are new versus updates, and
+any warnings before anything is written. Then **Import**.
+
+Rows are contacts; offices are addresses. Rows group by a normalised street
+address, so `100 E Main St`, `100 EAST MAIN STREET` and `100 E. Main St.,
+Suite 200` are one office. Re-importing matches on that address and updates
+rather than re-creating, so everything attached to an office survives. Hand
+edits (tier, cadence, a confirmed name, corrected coordinates) are kept unless
+you untick "keep my hand edits".
+
+## Optional add-ons
+
+Two add-ons are built to be removed cleanly. Each keeps its tables behind a
+prefix and its code in one folder.
+
+- **Points** (`src/points/`, `pts_` tables, `migrations/002_points.sql`) scores
+  verified field activity for reps and callers. Set `POINTS_ENABLED=0` to keep
+  it out. Removal steps: `src/points/REMOVAL.md`.
+- **Notes** (`src/notes/`, `nte_` tables, `migrations/003_notes.sql`) lets a
+  manager click anything on a screen and leave feedback. Set `NOTES_ENABLED=0`
+  to keep it out. Removal steps: `src/notes/REMOVAL.md`.
+
+## Tests
+
+The suites need a local database, a running server and a contact list to work
+against. The list is synthetic and generated.
+
+```bash
+npm run migrate
+npm start &                   # the seed imports over HTTP, so this comes first
+npm run seed                  # synthetic list + the test accounts
+npm test                      # everything (about half an hour)
+```
+
+The suites expect Postgres on `127.0.0.1:5433`. The browser suites need
+Playwright, which is deliberately not a declared dependency. Install it only
+where you run the tests:
+
+```bash
+npm i -D playwright && npx playwright install chromium
+```
+
+**Reset between full runs.** One suite exercises the manager's "reset data"
+feature and really does wipe the offices, so the database is empty when the
+run finishes. `scripts/clean-reset.sh` resets and reseeds in one go.
+
+Push notification suites need VAPID keys in `.env`: run `npm run push:keys`
+once and paste the output in.
+
+## Migrations
+
+```
+001_baseline.sql   the schema
+002_points.sql     the points add-on
+003_notes.sql      the notes add-on
+004_defaults.sql   default settings and starter data (never overwrites edits)
+```
+
+New changes go in new numbered files. `npm run migrate` applies what has not
+run yet.
+
+## Layout
+
+```
+migrations/      schema, add-ons and defaults
+src/
+  server.js      express app, sessions, CSP, page routing
+  db.js          pg pool, query helpers, transactions, settings
+  auth.js        passwords, invites, the role permission table
+  routes/        HTTP endpoints, one file per area
+  importer.js    spreadsheet parsing and rollups (pure)
+  normalize.js   address normalisation, who holds the business
+  scoring.js     the priority score and drive-time model (pure)
+  clusters.js    grouping offices into clusters (pure)
+  clustering.js  storing clusters and keeping their ids stable
+  rotation.js    rotation arithmetic (pure)
+  schedule.js    building routes weeks ahead
+  followups.js   the follow-up list
+  nophi.js       the no-patient-details guard
+  points/        the points add-on
+  notes/         the notes add-on
+public/          plain HTML, CSS and JS; Leaflet for maps
+scripts/         migrate, seed, import, add a user, generate push keys
+test/            unit, integration and browser suites; run-all.sh runs them
+data/            ZIP centroids and ZIP-to-county lookup
+```
+
+See DEPLOY.md for hosting.

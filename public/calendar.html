@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171B">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Route">
+<title>Calendar — Route Board 2.0</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head><body>
+<header class="top"><div class="wrap wrap-wide"></div></header>
+<main class="wrap wrap-wide">
+
+  <!-- The month, and the two controls that move it. The title is the heading
+       of the page rather than a label beside the arrows, because what month
+       you are looking at is the single thing you most need to know here. -->
+  <div class="calbar">
+    <div class="calmonth">
+      <h1 id="calTitle">Calendar</h1>
+      <p class="sub" id="calSub"></p>
+    </div>
+    <div class="calmove">
+      <button class="btn ghost icon" id="calPrev" aria-label="Previous month">‹</button>
+      <button class="btn ghost" id="calToday">Today</button>
+      <button class="btn ghost icon" id="calNext" aria-label="Next month">›</button>
+      <!-- Hidden for an owner, who reads this calendar and does not fill it —
+           the same split every other screen has. -->
+      <button class="btn blue" id="calAdd" hidden>Add</button>
+    </div>
+  </div>
+
+  <!-- What to show. A manager with four people on the road wants one person's
+       week as often as everybody's, and nine kinds are not equally
+       interesting on any given morning. Chips rather than a menu, so what is
+       on and what is off is readable without opening anything.
+       Nine kinds and a person. Inline on a desk, where there is room for all
+       of it across one line and a half; behind one button on a phone, where
+       it was 268px of controls above the first day of the month. -->
+  <div class="calbar2" id="calBar2">
+    <button class="btn ghost" id="btnCalFilters">Filter<span id="cfN2"></span></button>
+  </div>
+
+  <div id="calFilterSlot">
+    <div class="calfilters" id="calFilters">
+      <div class="filterchips" id="calKinds"></div>
+      <!-- Turning six chips off one at a time to see one kind of thing is six
+           taps and a mistake. This clears the lot so you can switch back on
+           exactly what you came to look for. -->
+      <button class="btn ghost sm" type="button" id="calClear">Deselect all</button>
+      <select id="calWho" aria-label="Whose work to show">
+        <option value="">Everyone</option>
+      </select>
+    </div>
+  </div>
+
+  <nav class="subnav calviews" id="calViews">
+    <!-- A week and a day, because a month is the wrong grain for "what is
+         happening now": a month cell holds two chips and a "+4 more". -->
+    <button class="link" data-view="day">Today</button>
+    <button class="link" data-view="week">Week</button>
+    <button class="link" data-view="month" aria-current="true">Month</button>
+    <button class="link" data-view="list">What is coming</button>
+  </nav>
+
+  <div id="calGrid"></div>
+  <div id="calList" hidden></div>
+  <p class="footnote" id="calFoot"></p>
+</main>
+
+<script src="/static/js/common.js"></script>
+<script src="/static/js/calendar.js"></script>
+</body></html>

@@ -1,0 +1,97 @@
+{
+  "_comment": [
+    "Seed values only. These are written into pts_rules the first time the",
+    "feature starts and are never written again, so editing this file does",
+    "not change a running system — the rules editor does. Points awarded in",
+    "the past are never restated by a change to either.",
+    "",
+    "On referral rules: these credit a named person with a referral, and that",
+    "is a deliberate decision taken on 2026-11-19, not an oversight. See the",
+    "note at the top of src/attribution.js and src/points/REMOVAL.md."
+  ],
+  "rules": [
+    {
+      "rule_key": "visit_verified",
+      "points": 5,
+      "daily_cap": 8,
+      "label": "Verified visit",
+      "note": "Arrival inside the geofence, at least 10 minutes inside, debrief filled in. An unverified visit scores nothing."
+    },
+    {
+      "rule_key": "visit_a_tier",
+      "points": 5,
+      "daily_cap": 8,
+      "label": "Tier A practice",
+      "note": "On top of the verified visit, when the practice is tier A."
+    },
+    {
+      "rule_key": "decision_maker_met",
+      "points": 10,
+      "daily_cap": null,
+      "label": "Decision-maker met",
+      "note": "The write-up or a saved contact names the referral coordinator or another decision-maker. Once per practice per 30 days."
+    },
+    {
+      "rule_key": "contact_profile",
+      "points": 5,
+      "daily_cap": null,
+      "label": "Contact filled in",
+      "note": "A new contact saved with a role and a way to reach them, not just a name."
+    },
+    {
+      "rule_key": "route_adherence",
+      "points": 15,
+      "daily_cap": 1,
+      "label": "Route driven",
+      "note": "At least 90% of the day's planned stops actually completed. A skip does not count towards it, however good the reason."
+    },
+    {
+      "rule_key": "lunch_booked",
+      "points": 25,
+      "daily_cap": null,
+      "label": "Visit booked",
+      "note": "An appointment booked at a practice."
+    },
+    {
+      "rule_key": "referral_received",
+      "points": 50,
+      "daily_cap": null,
+      "label": "Referral credited",
+      "note": "A referral credited to the exec with the most recent verified visit in the 60 days before it arrived."
+    },
+    {
+      "rule_key": "referral_started",
+      "points": 50,
+      "daily_cap": null,
+      "label": "Patient started",
+      "note": "A credited referral reaches started."
+    },
+    {
+      "rule_key": "first_referral_site",
+      "points": 100,
+      "daily_cap": null,
+      "label": "First from this practice",
+      "note": "A credited referral is the first that practice has ever sent."
+    },
+    {
+      "rule_key": "site_reactivated",
+      "points": 75,
+      "daily_cap": null,
+      "label": "Practice woken up",
+      "note": "A credited referral from a practice that had referred before but nothing in the previous 90 days."
+    },
+    {
+      "rule_key": "caller_confirmed_visit",
+      "points": 10,
+      "daily_cap": null,
+      "label": "Confirmed and visited",
+      "note": "A caller confirmed the appointment and the exec completed a verified visit there. Both people get it."
+    }
+  ],
+  "levels": [
+    { "name": "Starting out", "min_points": 0, "perk_label": null },
+    { "name": "Established", "min_points": 500, "perk_label": "Choice of territory on the next rotation" },
+    { "name": "Senior", "min_points": 1500, "perk_label": "Half-day Friday once a month" },
+    { "name": "Principal", "min_points": 3500, "perk_label": "Conference of your choice" }
+  ]
+}
