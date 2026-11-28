@@ -14,6 +14,7 @@
 // index.js.
 
 const express = require('express');
+const { words: W } = require('../terms');
 const db = require('../db');
 const { requireAuth, requirePermission } = require('../auth');
 const store = require('./store');
@@ -68,7 +69,7 @@ router.get('/points/preview/visit/:id', requireAuth, wrap(async (req, res) => {
 router.get('/points/preview/referral', requireAuth, requirePermission('referrals:write'),
   wrap(async (req, res) => {
     const siteId = Number(req.query.site_id);
-    if (!siteId) return res.status(400).json({ error: 'Which practice?' });
+    if (!siteId) return res.status(400).json({ error: `Which ${W().office}?` });
     res.json(await preview.forReferral(siteId, String(req.query.date || '')));
   }));
 

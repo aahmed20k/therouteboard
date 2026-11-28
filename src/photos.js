@@ -16,6 +16,7 @@
 // the backstop for anything that does not go through that path.
 
 const db = require('./db');
+const { words: W } = require('./terms');
 
 const KINDS = { building: 'Front of the building', card: 'Business card' };
 const MIMES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -114,7 +115,7 @@ async function add({ siteId, kind, buf, caption, userId }) {
     'SELECT count(*)::int AS n FROM site_photos WHERE site_id = $1', [siteId]);
   if ((n && n.n) >= MAX_PER_SITE) {
     return {
-      error: `That practice already has ${MAX_PER_SITE} pictures. Delete one before adding another.`,
+      error: `That ${W().office} already has ${MAX_PER_SITE} pictures. Delete one before adding another.`,
     };
   }
 

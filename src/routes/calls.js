@@ -13,6 +13,8 @@
 // leaves a call with no intel, or intel nobody can date.
 
 const express = require('express');
+const { words: W } = require('../terms');
+const zone = require('../zone');
 const db = require('../db');
 const auth = require('../auth');
 const events = require('../events');
@@ -55,7 +57,7 @@ function readIntel(body) {
   const out = {};
   if ('name' in b) {
     const n = text(b.name, 120);
-    if (!n) throw bad('A practice needs a name.');
+    if (!n) throw bad(`${W().A_office} needs a name.`);
     out.name = n;
   }
   if ('name_verified' in b) out.name_verified = !!b.name_verified;
@@ -409,7 +411,7 @@ router.get('/calls/queue', requireAuth, requirePermission('calls:write'), wrap(a
 router.get('/calls/item/:id', requireAuth, requirePermission('calls:write'), wrap(async (req, res) => {
   const siteId = Number(req.params.id);
   if (!Number.isInteger(siteId) || siteId <= 0) {
-    return res.status(400).json({ error: 'Which practice?' });
+    return res.status(400).json({ error: `Which ${W().office}?` });
   }
   const cfg = await callingConfig();
   const today = todayIn();
@@ -421,7 +423,7 @@ router.get('/calls/item/:id', requireAuth, requirePermission('calls:write'), wra
     ...cfg, today, now: Date.now(), caller_id: req.user.id, always: [siteId],
   });
   const item = queued.items.find((i) => i.site_id === siteId) || null;
-  if (!item) return res.status(404).json({ error: 'No such practice.' });
+  if (!item) return res.status(404).json({ error: `No such ${W().office}.` });
   return res.json({ item, today });
 }));
 
@@ -546,7 +548,7 @@ router.post('/calls', requireAuth, requirePermission('calls:write'), wrap(async 
     );
     if (!vm) return res.status(400).json({ error: 'That is not a message we left.' });
     if (vm.site_id !== siteId) {
-      return res.status(400).json({ error: 'That message was left at a different practice.' });
+      return res.status(400).json({ error: `That message was left at a different ${W().office}.` });
     }
     answers = vm.id;
   }
@@ -879,7 +881,7 @@ router.post('/calls/confirm/:id', requireAuth, requirePermission('calls:write'),
               to_char(c.appointment_at AT TIME ZONE $2, 'HH24:MI')    AS time
          FROM calls c JOIN sites s ON s.id = c.site_id
         WHERE c.id = $1 AND c.appointment_at IS NOT NULL`,
-      [bookingId, process.env.BUSINESS_TZ || 'America/New_York']
+      [bookingId, zone.get()]
     );
     if (!booking) return res.status(404).json({ error: 'No such booking.' });
     // Confirming a day that has gone is not a thing anybody means to do, and
@@ -1001,7 +1003,7 @@ const LEAD_STATES = ['none', 'maybe', 'lead', 'dead'];
 router.post('/calls/assign', requireAuth, requirePermission('calls:assign'), wrap(async (req, res) => {
   const b = req.body || {};
   const ids = Array.isArray(b.site_ids) ? b.site_ids.map(Number).filter(Number.isInteger) : [];
-  if (!ids.length) return res.status(400).json({ error: 'Pick at least one practice.' });
+  if (!ids.length) return res.status(400).json({ error: `Pick at least one ${W().office}.` });
   if (ids.length > 200) return res.status(400).json({ error: 'That is more than one caller can work. Try 200 or fewer.' });
 
   const userId = b.user_id == null ? null : Number(b.user_id);
@@ -1534,7 +1536,7 @@ router.get('/calls/stats', requireAuth, requirePermission('calls:read:all'), wra
        count(*) FILTER (WHERE (c.called_at AT TIME ZONE $3)::date = $1::date)::int AS all_today,
        count(*) FILTER (WHERE c.called_at > now() - interval '7 days')::int AS all_week
      FROM calls c`,
-    [today, req.user.id, process.env.BUSINESS_TZ || 'America/New_York']
+    [today, req.user.id, zone.get()]
   );
   const intel = await db.one(
     `SELECT count(*)::int AS sites,
@@ -1590,7 +1592,7 @@ router.get('/calls/stats', requireAuth, requirePermission('calls:read:all'), wra
       WHERE u.active AND (u.role = 'caller' OR c.id IS NOT NULL)
       GROUP BY u.id, u.name, u.role
       ORDER BY today DESC, week DESC, u.name`,
-    [process.env.BUSINESS_TZ || 'America/New_York', today]
+    [zone.get(), today]
   );
   // ---- what the phones actually produced ---------------------------------
   //

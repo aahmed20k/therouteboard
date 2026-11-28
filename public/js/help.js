@@ -9,22 +9,21 @@
 // somebody standing in a parking lot: which account, which version, and the
 // reference of whatever actually broke.
 
-// The owner, because somebody has to be the end of the line. Hard-coded on
-// purpose rather than read from the users table: the point of this card is
-// that it still works on the day the app is the thing that is broken.
-const OWNER = {
-  name: 'Olive Owner',
-  role: 'Owner, Acme Field Services',
-  tel: '555-0100',
-};
+// Who to ring, because somebody has to be the end of the line. Set under
+// Manage, and delivered with the page itself (window.RB_ACCOUNT) rather than
+// fetched afterwards: the point of this card is that it still works on the
+// day the rest of the app's requests are failing.
+const OWNER = Object.assign({ name: '', role: '', tel: '' },
+  (window.RB_ACCOUNT || {}).support || {});
+if (!OWNER.name) OWNER.name = 'your manager';
 
 // Written the way it would be said out loud, not as a list of symptoms. A
 // person on this page is already unsettled; a wall of fault codes does not
 // help. Each one is a thing people will think is broken and is not.
 const NOT_FAULTS = [
-  ['A practice you expected is not on your route',
-    'The app leaves out practices that told us they only see reps by appointment, and ones '
-    + 'where the prescriber is in on other days. Your manager can see the full list of what '
+  [`${T.A_office} you expected is not on your route`,
+    `The app leaves out ${T.offices} that told us they only see reps by appointment, and ones `
+    + `where the ${T.contact} is in on other days. Your manager can see the full list of what `
     + 'was held back and why.'],
   ['You cannot rebuild a day your manager set up',
     'That is deliberate. Skip a stop if you need to, but the route itself is theirs to change '

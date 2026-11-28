@@ -72,7 +72,7 @@
     ? `<span class="chip ${c.wrong ? 'warn' : 'done'}">${c.held_up} of ${
       c.judged} held up</span>`
     : '<span class="chip">nothing checked yet</span>'}
-        ${c.waiting ? `<span class="chip">${plural(c.waiting, 'practice')} waiting
+        ${c.waiting ? `<span class="chip">${countOf(c.waiting, 'office')} waiting
           on a visit</span>` : ''}
         ${c.callbacks_kept
     ? `<span class="chip done">${plural(c.callbacks_kept, 'call back')} kept
@@ -164,7 +164,7 @@
         ${d.streaks.adherence_days
     ? `<span class="chip done">${plural(d.streaks.adherence_days, 'day')} full route</span>` : ''}
         ${d.streaks.referral_weeks
-    ? `<span class="chip done">${plural(d.streaks.referral_weeks, 'week')} with a referral</span>` : ''}
+    ? `<span class="chip done">${plural(d.streaks.referral_weeks, 'week')} with ${T.a_referral}</span>` : ''}
         ${d.gate.planned === 0 ? ''
     // "364% of 80% needed" is two percentages in a row that mean different
     // things, and reads as nonsense. One number, then what it has to beat.
@@ -214,7 +214,7 @@
       <div class="ptsstreaks">
         <div class="qrow"><span class="nm">Days with the full route done</span>
           <span class="tel"><b>${d.streaks.adherence_days}</b></span></div>
-        <div class="qrow"><span class="nm">Weeks with a referral</span>
+        <div class="qrow"><span class="nm">Weeks with ${T.a_referral}</span>
           <span class="tel"><b>${d.streaks.referral_weeks}</b></span></div>
       </div>
 
@@ -337,7 +337,7 @@
     body.innerHTML = `
       <table class="grid ptstable">
         <thead><tr><th>Person</th><th>Week</th><th>Month</th><th>Quarter</th>
-          <th>Referrals</th><th>Gate</th><th></th></tr></thead>
+          <th>${T.Referrals}</th><th>Gate</th><th></th></tr></thead>
         <tbody>${d.people.map((p) => `
           <tr><td><strong>${esc(p.name)}</strong><small>${esc(p.role)}</small></td>
             <td>${p.week}</td><td>${p.month}</td><td>${p.quarter}</td>
@@ -477,7 +477,7 @@
 
   async function exportCsv() {
     const d = await api.get('/api/points/standings');
-    const head = ['Person', 'Role', 'Week', 'Month', 'Quarter', 'Referrals',
+    const head = ['Person', 'Role', 'Week', 'Month', 'Quarter', `${T.Referrals}`,
       'Verified visits', 'Stops planned', 'Gate'];
     const rows = d.people.map((p) => [p.name, p.role, p.week, p.month, p.quarter,
       p.referrals, p.gate.verified, p.gate.planned,
@@ -507,12 +507,12 @@
   // reasonably expecting the circles and got the opposite.
   RB.ext.register('map.layers', () => `
     <button id="ptsLayer" aria-pressed="false"
-      title="Colour every practice by how far along it is">How far along</button>`);
+      title="Colour every ${T.office} by how far along it is">How far along</button>`);
 
   const STATE = {
     cold: { colour: '#8A8F98', label: 'Cold — nobody has been in 60 days' },
     warm: { colour: '#B4530A', label: 'Visited, no decision-maker yet' },
-    engaged: { colour: '#1F4FD8', label: 'Decision-maker known, no referral in 90 days' },
+    engaged: { colour: '#1F4FD8', label: `Decision-maker known, no ${T.referral} in 90 days` },
     referring: { colour: '#0F7B3D', label: 'Referred in the last 90 days' },
   };
 
@@ -634,7 +634,7 @@
     const along = d.target ? Math.min(1, d.referrals / d.target) : 0;
     box.innerHTML = `
       <div class="ptsrow">
-        <div class="ptsbig"><b>${d.referrals}</b><span>referrals this month</span></div>
+        <div class="ptsbig"><b>${d.referrals}</b><span>${T.referrals} this month</span></div>
         <div class="ptsbig"><b>${d.points}</b><span>points, everybody</span></div>
       </div>
       <div class="ptsbar"><i style="width:${Math.round(along * 100)}%"></i></div>

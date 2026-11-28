@@ -56,7 +56,7 @@ echo "      winnable sites: $(jqv '.count')"
 code=$(as rep GET '/api/sites?opportunity=rival'); check "rep filters rival-facing" 200 "$code"
 echo "      rival-facing sites: $(jqv '.count')"
 code=$(as rep GET '/api/sites?q=riverhills'); check "rep searches by name" 200 "$code"
-code=$(as rep GET '/api/sites?q=1760432769'); check "rep searches by NPI" 200 "$code"
+code=$(as rep GET '/api/sites?q=1760432760'); check "rep searches by NPI" 200 "$code"
 echo "      NPI search hits: $(jqv '.count')"
 
 echo

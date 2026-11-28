@@ -131,7 +131,7 @@ async function signIn(browser, email) {
       : '';
     yes('the card says not to ring them one at a time', /find whoever routes/i.test(line),
       line.slice(0, 90));
-    yes('and says how many are at stake', new RegExp(`${N}\\s*prescriber`).test(line));
+    yes('and says how many are at stake', new RegExp(`${N}\\s*contact`).test(line));
 
     // --- the form captures it at the moment it is learned -----------------
     await page.click('[data-out="reached"]');

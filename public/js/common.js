@@ -1,6 +1,86 @@
 // Shared helpers. No build step and no external packages: every asset is served
 // from this origin, so a blocked CDN can never break the app.
 
+// ---- this account's words ------------------------------------------------
+//
+// /api/account.js runs before this file and leaves window.RB_ACCOUNT: the
+// company's name, the words it uses for what the app tracks (one business
+// visits practices and talks to prescribers; another visits stores and talks
+// to buyers), and its product lines. Screens say ${T.office} rather than
+// naming either. The fallbacks are the defaults, for a page loaded without it.
+const ACCOUNT = window.RB_ACCOUNT || {};
+const T = Object.assign({
+  office: 'office', offices: 'offices', Office: 'Office', Offices: 'Offices',
+  contact: 'contact', contacts: 'contacts', Contact: 'Contact', Contacts: 'Contacts',
+  referral: 'referral', referrals: 'referrals', Referral: 'Referral', Referrals: 'Referrals',
+  product: 'product line', products: 'product lines', Product: 'Product line', Products: 'Product lines',
+  a_office: 'an office', A_office: 'An office', a_contact: 'a contact', A_contact: 'A contact',
+  a_referral: 'a referral', A_referral: 'A referral', a_product: 'a product line', A_product: 'A product line',
+}, ACCOUNT.words || {});
+const COMPANY = Object.assign({ name: 'Route Board', short: '' }, ACCOUNT.company || {});
+COMPANY.short = COMPANY.short || COMPANY.name;
+
+/** "1 office", "3 offices" — a count in this account's word. */
+function countOf(n, key) {
+  const one = T[key] || key;
+  const many = T[`${key}s`] || `${one}s`;
+  return `${n} ${Number(n) === 1 ? one : many}`;
+}
+
+/** Fill {office}, {Contacts} and the like in wording a manager wrote. */
+function withTerms(text) {
+  return String(text == null ? '' : text).replace(/\{([A-Za-z]+)\}/g,
+    (whole, k) => (Object.prototype.hasOwnProperty.call(T, k) ? T[k] : whole));
+}
+
+// Static words in the HTML are marked <span data-t="offices">offices</span>,
+// and attributes with data-t-placeholder / data-t-title / data-t-aria-label
+// holding the same kind of {template}. Swapped once the page has parsed.
+function applyTerms(root) {
+  const r = root || document;
+  r.querySelectorAll('[data-t]').forEach((el) => {
+    const k = el.getAttribute('data-t');
+    if (Object.prototype.hasOwnProperty.call(T, k)) el.textContent = T[k];
+  });
+  r.querySelectorAll('[data-t-text]').forEach((el) => {
+    el.textContent = withTerms(el.getAttribute('data-t-text'));
+  });
+  for (const attr of ['placeholder', 'title', 'aria-label']) {
+    r.querySelectorAll(`[data-t-${attr}]`).forEach((el) => {
+      el.setAttribute(attr, withTerms(el.getAttribute(`data-t-${attr}`)));
+    });
+  }
+  if (r === document && document.title) document.title = withTerms(document.title);
+  if (r === document) {
+    const c = document.getElementById('companyName');
+    if (c && ACCOUNT.company && ACCOUNT.company.name) c.textContent = ACCOUNT.company.name;
+  }
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => applyTerms());
+} else {
+  applyTerms();
+}
+
+// The product lines, by their internal code. Spelled out on screens — the
+// code is a key, not a word anybody says.
+const LINES = Array.isArray(ACCOUNT.lines) ? ACCOUNT.lines : [];
+const lineOf = (c) => LINES.find((l) => l.code === c) || null;
+/** The full name: "Immunology". */
+const lineName = (c) => (lineOf(c) || {}).name || c;
+/** The word for a sentence: "immunology". */
+const lineWord = (c) => (lineOf(c) || {}).label || lineName(c);
+/** Short enough for a table cell on a phone. */
+const lineShort = (c) => (lineOf(c) || {}).abbr || lineWord(c);
+
+// The debrief's and the qualifying questions' wording, as a manager set it,
+// with {office} and friends filled in. dw('questions', 'met_who').
+const DEBRIEF = ACCOUNT.debrief || {};
+function dw(group, key, fallback) {
+  const g = DEBRIEF[group] || {};
+  return withTerms(g[key] != null ? g[key] : (fallback != null ? fallback : key));
+}
+
 // A page that is older than the server it is talking to.
 //
 // Fingerprinted asset URLs stop a stale stylesheet or script pairing with a
@@ -434,6 +514,7 @@ const api = {
           const base = (data && data.error) || `Upload failed (${xhr.status})`;
           const err = new Error(data && data.ref ? `${base} (ref ${data.ref})` : base);
           if (data && data.ref) { err.ref = data.ref; rememberRef(data.ref); }
+          err.data = data;
           return finish(reject, err);
         }
         finish(resolve, data);
@@ -719,11 +800,11 @@ function aboutDrive(min) {
 // Where a practice's infusion business currently goes. Two forms: a couple of
 // words for a chip, and a readable phrase for a sentence. "VS RIVAL" in small
 // capitals told nobody anything.
-const CAT_SHORT = { rival: 'national rival', hospital: 'hospital site', practice: 'in-office', unknown: 'unknown' };
+const CAT_SHORT = { rival: 'competitor', hospital: 'hospital site', practice: 'in-office', unknown: 'unknown' };
 const CAT_LONG = {
-  rival: 'sends to a national rival',
+  rival: 'sends to a competitor',
   hospital: 'sends to a hospital site',
-  practice: 'infuses in its own office',
+  practice: 'does it in its own office',
   unknown: 'nobody has established where it goes',
 };
 const catShort = (c) => CAT_SHORT[c] || c;
@@ -740,12 +821,7 @@ const catLong = (c) => CAT_LONG[c] || CAT_SHORT[c] || c;
 // caller gets the plain prescriber count or no chip rather than a zero.
 // Spelled out, never the code it is stored under. "ig" on a screen is a
 // column name; the people reading these screens say "immunoglobulin".
-const THERAPY_LABEL = {
-  ig: 'Immunoglobulin', antiinf: 'Anti-inflammatory', tpn: 'TPN (nutrition)',
-  abx: 'IV antibiotic', asthma: 'Asthma biologic', pulm: 'Pulmonology',
-  alpha1: 'Alpha-1', neuro: 'Neurology infusion',
-};
-const therapyLabel = (c) => THERAPY_LABEL[c] || c;
+const therapyLabel = (c) => lineName(c);
 
 // Green at the top of the list to red at the bottom. Interpolated rather
 // than banded so the ramp still reads when the list is five long or forty,
@@ -765,11 +841,7 @@ function rankColour(pos, total) {
 
 
 // Short enough to sit in a table cell on a phone.
-const LINE_ABBR = {
-  ig: 'IG', antiinf: 'anti-inf', tpn: 'TPN', abx: 'IV abx',
-  asthma: 'asthma', pulm: 'pulm', alpha1: 'Alpha-1', neuro: 'neuro',
-};
-const lineAbbr = (c) => LINE_ABBR[c] || c;
+const lineAbbr = (c) => lineShort(c);
 
 // ---- where each of a prescriber's lines goes ------------------------------
 //
@@ -857,7 +929,7 @@ async function openLineForm(btn, providerId, code) {
 
   const adding = code === '+';
   const line = adding ? null : (got.lines || []).find((l) => l.code === code);
-  if (!adding && !line) return toast('That line is no longer on this prescriber.');
+  if (!adding && !line) return toast(`That line is no longer on this ${T.contact}.`);
 
   const pct = line && line.send_share != null
     ? String(Math.round(Number(line.send_share) * 100)) : '';
@@ -949,35 +1021,17 @@ document.addEventListener('click', async (e) => {
   } catch (err) { toast(err.message); lsave.disabled = false; }
 });
 
-// The therapy on a referral is typed by whoever logged it, so the book holds
-// "ig", "IVIG", "tpn" and "IV antibiotics" for the same handful of things.
-// Abbreviations are fine between two people who both work here and useless to
-// anyone else, so every one we recognise is spelled out on screen. What was
-// typed is left alone in the database; this only changes what is read.
-const THERAPY_SPELLED = {
-  ig: 'Immunoglobulin',
-  ivig: 'Immunoglobulin (IV)',
-  scig: 'Immunoglobulin (subcutaneous)',
-  'ig therapy': 'Immunoglobulin',
-  tpn: 'TPN (nutrition)',
-  ppn: 'PPN (nutrition)',
-  enteral: 'Enteral nutrition',
-  abx: 'IV antibiotic',
-  'iv abx': 'IV antibiotic',
-  antibiotics: 'IV antibiotic',
-  'iv antibiotics': 'IV antibiotic',
-  antiinf: 'Anti-inflammatory',
-  'anti-inf': 'Anti-inflammatory',
-  asthma: 'Asthma biologic',
-  pulm: 'Pulmonology',
-  alpha1: 'Alpha-1',
-  'alpha-1': 'Alpha-1',
-  neuro: 'Neurology infusion',
-};
+// The product line on a referral is typed by whoever logged it, so it may be
+// a code, a name or an abbreviation. Anything that matches a line — its code,
+// name, word or short form — is shown as the line's name; anything else is
+// left as typed. What was typed is never changed in the database.
 function spellTherapy(v) {
   const raw = String(v == null ? '' : v).trim();
   if (!raw) return '';
-  return THERAPY_SPELLED[raw.toLowerCase()] || THERAPY_LABEL[raw.toLowerCase()] || raw;
+  const k = raw.toLowerCase();
+  const hit = LINES.find((l) => [l.code, l.name, l.label, l.abbr]
+    .some((x) => String(x || '').toLowerCase() === k));
+  return hit ? hit.name : raw;
 }
 
 // [{code, label, providers, split}], biggest line first; [] when none.
@@ -1009,7 +1063,7 @@ function therapyTiles(site) {
   const lines = therapyLines(site);
   const total = Number((site && site.n_providers) || 0);
   if (!lines.length) {
-    return `<div><b>${total}</b><span class="eyebrow">prescribers</span></div>
+    return `<div><b>${total}</b><span class="eyebrow">${T.contacts}</span></div>
       <div><b>0</b><span class="eyebrow">on our lines</span></div>`;
   }
   const tiles = lines.slice(0, 2).map((t) =>
@@ -1028,8 +1082,8 @@ function splitNote(site) {
   const split = lines.reduce((a, t) => a + t.split, 0);
   if (!split) return '';
   return `<p class="footnote" style="margin:-6px 0 12px">
-    <b>Already splitting</b> means ${split} prescriber${split === 1 ? '' : 's'} here
-    already send${split === 1 ? 's' : ''} part of their infusion business out to somebody
+    <b>Already splitting</b> means ${split} ${T.contact}${split === 1 ? '' : 's'} here
+    already send${split === 1 ? 's' : ''} part of their business out to somebody
     else — so they are used to referring, and that business is the winnable kind.</p>`;
 }
 
@@ -1041,14 +1095,14 @@ function therapyChips(site) {
   const total = Number((site && site.n_providers) || 0);
   if (!lines.length) {
     return total
-      ? `<span class="chip">${total} prescriber${total === 1 ? '' : 's'}</span>
+      ? `<span class="chip">${total} ${T.contact}${total === 1 ? '' : 's'}</span>
          <span class="chip">none on our lines</span>`
       : '';
   }
   const chips = lines.map((t) =>
     `<span class="chip open">${t.providers} ${esc(t.label)}</span>`);
   if (total > therapyProviders(site)) {
-    chips.push(`<span class="chip">${total} prescriber${total === 1 ? '' : 's'} in all</span>`);
+    chips.push(`<span class="chip">${total} ${T.contact}${total === 1 ? '' : 's'} in all</span>`);
   }
   return chips.join('');
 }
@@ -1211,7 +1265,7 @@ const NAV = [
   // same thing inside Review, under "what came of it", where the analysis is
   // — so they get one tab for referrals rather than two.
   { href: '/intake', label: 'Queue', perm: 'referrals:write', unless: 'visits:read:all', icon: 'intake' },
-  { href: '/sites', label: 'Sites', perm: 'sites:read', icon: 'sites' },
+  { href: '/sites', label: T.Offices, perm: 'sites:read', icon: 'sites' },
   // The first email to a practice nobody has been to yet. Next to Sites
   // because it is the same list, approached from the other end.
   { href: '/email', label: 'Email', perm: 'sites:read', icon: 'email' },
@@ -2531,7 +2585,7 @@ async function openNotices() {
     ${NOTICES.length
       ? `<ul class="roster">${NOTICES.map(noticeLine).join('')}</ul>`
       : `<div class="empty"><p>Nothing yet. When a manager builds you a route or
-         hands you practices to call, it shows up here.</p></div>`}
+         hands you ${T.offices} to call, it shows up here.</p></div>`}
     <div class="sheet-actions">
       ${NOTICES.some((x) => !x.read_at)
         ? '<button class="btn ghost" id="noticeRead">Mark all read</button>' : ''}
@@ -2941,21 +2995,21 @@ function openQuestions(s, opts = {}) {
   openSheet(`<div id="qForm">
     <div class="eyebrow">${esc(s.name)}</div>
     <h3>The four questions</h3>
-    <p class="sub">Answering all four moves the practice to Qualified.
+    <p class="sub">Answering all four moves the ${T.office} to Qualified.
       Save what you got and leave the rest.</p>
 
-    <div class="f"><span class="eyebrow">Do they infuse in-house?</span></div>
+    <div class="f"><span class="eyebrow">${esc(dw('qualify', 'in_house', 'Do they do this in-house?'))}</span></div>
     ${pick('in_house', s.qual_in_house, [
     { v: 'none', l: 'No' }, { v: 'some', l: 'Some' }, { v: 'all', l: 'Everything' }])}
-    <label class="f"><span class="eyebrow">Which drugs</span>
+    <label class="f"><span class="eyebrow">${esc(dw('qualify', 'in_house_detail', 'Which products'))}</span>
       <input id="qDrugs" value="${esc(s.qual_in_house_drugs || '')}"
-        placeholder="e.g. Product X, Product Y"></label>
+        placeholder="e.g. product names"></label>
 
-    <label class="f"><span class="eyebrow">How far out are their chairs booked?</span>
+    <label class="f"><span class="eyebrow">${esc(dw('qualify', 'wait', 'How far out are they booked?'))}</span>
       <input id="qChair" value="${esc(s.qual_chair_wait || '')}"
         placeholder="In their words — e.g. about 3 weeks"></label>
 
-    <div class="f"><span class="eyebrow">Who do they send to now?</span>
+    <div class="f"><span class="eyebrow">${esc(dw('qualify', 'sends_to', 'Who do they send to now?'))}</span>
       <p class="footnote" style="margin:2px 0 0">${holders
     ? `We have: ${esc(holders)}. Is that right?`
     : 'We have nothing on record. Ask, and put it in the note.'}</p></div>
@@ -2965,9 +3019,9 @@ function openQuestions(s, opts = {}) {
       <input id="qSendNote" value="${esc(s.qual_sends_to_note || '')}"
         placeholder="Only if it is not what we have"></label>
 
-    <label class="f"><span class="eyebrow">Which insurers force them to send out?</span>
+    <label class="f"><span class="eyebrow">${esc(dw('qualify', 'forced_out', 'Does anything force them to send it out?'))}</span>
       <input id="qForced" value="${esc(s.qual_forced_out || '')}"
-        placeholder="e.g. Anthem, Caresource"></label>
+        placeholder="e.g. a contract, an insurer"></label>
 
     <div id="qErr"></div>
     <div class="sheetfoot">

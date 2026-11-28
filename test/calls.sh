@@ -206,7 +206,7 @@ assert "the name is marked confirmed" "true" "$(v '.name_verified')"
 assert "the note stuck" "closed Friday afternoons" "$(v '.intel_note')"
 assert "a contact was added for the rep" "Dana" "$(v '.contacts[0].name')"
 assert "the rep's one-line summary is built" \
-  "Ask for Dana Ruiz, referral coordinator · Appointment only · Tue/Thu 9-11a · Prescriber in Tue, Thu" \
+  "Ask for Dana Ruiz, referral coordinator · Appointment only · Tue/Thu 9-11a · Contact in Tue, Thu" \
   "$(v '.intel_line')"
 assert "and it is dated today" "0" "$(v '.intel_age_days')"
 
@@ -512,7 +512,7 @@ as caller POST /api/calls "{\"site_id\":$S3,\"outcome\":\"reached\",\"spoke_with
   \"intel\":{\"referral_contact\":\"Jo Tran\",\"referral_contact_role\":\"nurse\",
   \"visit_policy\":\"walk_in\",\"best_window\":\"Wed 1-3p\",\"provider_days\":[\"wed\"]}}" >/dev/null
 as rep GET "/api/sites/$S3" >/dev/null
-assert "a rep reads the intel on the site" "Ask for Jo Tran, nurse · Wed 1-3p · Prescriber in Wed" \
+assert "a rep reads the intel on the site" "Ask for Jo Tran, nurse · Wed 1-3p · Contact in Wed" \
   "$(v '.intel_line')"
 assert "with its age" "0" "$(v '.intel_age_days')"
 REP=$($PSQL "select id from users where role='rep' order by id limit 1")

@@ -35,6 +35,19 @@ const ENGAGED = 3;
 const FIRST_REFERRAL = 4;
 const REPEAT_REFERRER = 5;
 
+// The account's word for a referral, so a stage reads "First order" for a
+// business that takes orders. Set from window.RB_ACCOUNT in the browser and
+// by src/account.js on the server; defaults to the plain words.
+let WORDS = {
+  referral: 'referral', referrals: 'referrals', Referral: 'Referral', a_referral: 'a referral',
+};
+function setWords(w) {
+  if (w && typeof w === 'object') WORDS = Object.assign({}, WORDS, w);
+}
+/* eslint-disable no-undef */
+if (typeof window !== 'undefined' && window.RB_ACCOUNT) setWords(window.RB_ACCOUNT.words);
+/* eslint-enable no-undef */
+
 const STAGES = [
   {
     n: UNKNOWN,
@@ -67,14 +80,14 @@ const STAGES = [
   {
     n: FIRST_REFERRAL,
     key: 'first_referral',
-    label: 'First referral',
+    get label() { return `First ${WORDS.referral}`; },
     short: 'Referred',
     blurb: 'They have sent us at least one.',
   },
   {
     n: REPEAT_REFERRER,
     key: 'repeat_referrer',
-    label: 'Repeat referrer',
+    get label() { return `Repeat ${WORDS.referral}s`; },
     short: 'Repeat',
     blurb: 'Two or more in the last six months.',
   },
@@ -177,10 +190,10 @@ function isQualified(site = {}) {
 function missingQuestions(site = {}) {
   const has = (v) => !!String(v == null ? '' : v).trim();
   const out = [];
-  if (!site.qual_in_house) out.push('whether they infuse in-house');
-  if (!has(site.qual_chair_wait)) out.push('how far out their chairs are booked');
+  if (!site.qual_in_house) out.push('whether they do it in-house');
+  if (!has(site.qual_chair_wait)) out.push('how far out they are booked');
   if (!site.qual_sends_to) out.push('who they send to now');
-  if (!has(site.qual_forced_out)) out.push('which insurers force them out');
+  if (!has(site.qual_forced_out)) out.push('what forces them to send it out');
   return out;
 }
 
@@ -295,7 +308,7 @@ function debriefEffect(draft = {}, site = {}, facts = {}) {
   } else if (onHold) {
     line = `On hold — ${holdLabel(site.stage_hold)}. Stage stays at ${label(from)}.`;
   } else if (!reachable) {
-    line = `Stays at ${label(from)}. Only a referral moves it on from here.`;
+    line = `Stays at ${label(from)}. Only ${WORDS.a_referral} moves it on from here.`;
   } else {
     line = `Stays at ${label(from)}. ${whatWouldMove(from, site, draft)}`;
   }
@@ -346,7 +359,7 @@ function goal(site = {}, booked = null) {
 
   switch (from) {
     case UNKNOWN:
-      return `Get a name and a role for whoever handles referrals.${soon}`;
+      return `Get a name and a role for whoever handles ${WORDS.referrals}.${soon}`;
     case CONTACT_NAMED: {
       const missing = missingQuestions(site);
       return missing.length
@@ -355,13 +368,13 @@ function goal(site = {}, booked = null) {
     }
     case QUALIFIED: {
       const who = site.referral_contact
-        ? ` with ${site.referral_contact}` : ' with the referral coordinator';
+        ? ` with ${site.referral_contact}` : ' with the decision-maker';
       return `Hold a lunch or meeting${who}.${soon}`;
     }
     case ENGAGED:
-      return `Ask for the first referral.${soon}`;
+      return `Ask for the first ${WORDS.referral}.${soon}`;
     case FIRST_REFERRAL:
-      return `Keep it going — two in six months makes them a repeat referrer.${soon}`;
+      return `Keep it going — two in six months makes them a repeat customer.${soon}`;
     default:
       return `Keep the relationship warm.${soon}`;
   }
@@ -450,7 +463,7 @@ const CAUSE_WORDS = {
   debrief: 'from a visit',
   call: 'from a call',
   qualification: 'four questions answered',
-  referral: 'a referral was logged',
+  get referral() { return `${WORDS.a_referral} was logged`; },
   manager: 'set by hand',
   backfill: 'from existing data',
 };
@@ -465,6 +478,7 @@ const CAUSE_WORDS = {
 // clock. If it ever needs to, the thing it needs belongs in
 // src/stagestore.js instead.
 const API = {
+  setWords,
   UNKNOWN,
   CONTACT_NAMED,
   QUALIFIED,

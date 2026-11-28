@@ -21,12 +21,13 @@
 // stage that did not is a practice whose history has a hole in it.
 
 const db = require('./db');
+const { words: W } = require('./terms');
 const stages = require('./stages');
 
 // Who counts as a named contact, as SQL. Kept beside the list in stages.js
 // rather than interpolated from it, because an array going into a query is
 // the kind of thing that works until somebody adds a role with a quote in it.
-const NAMED_SQL = `('prescriber','coordinator','office_manager')`;
+const NAMED_SQL = "('prescriber','coordinator','office_manager')";
 
 // Everything the rules need about one practice, in one query.
 //
@@ -130,7 +131,7 @@ async function setByHand(siteId, to, reason, userId) {
   return db.tx(async (client) => {
     const row = await client.query('SELECT stage FROM sites WHERE id = $1', [siteId])
       .then((r) => r.rows[0]);
-    if (!row) return { ok: false, error: 'No such practice.' };
+    if (!row) return { ok: false, error: `No such ${W().office}.` };
 
     const decided = stages.setByHand(row.stage, to, reason);
     if (!decided.ok) return decided;
@@ -156,7 +157,7 @@ async function setHold(siteId, hold, reason, userId) {
     return { ok: false, error: 'Hold must be calls only or not a fit.' };
   }
   const why = String(reason == null ? '' : reason).trim();
-  if (h && !why) return { ok: false, error: 'A reason is required to park a practice.' };
+  if (h && !why) return { ok: false, error: `A reason is required to park ${W().a_office}.` };
 
   await db.query(
     `UPDATE sites SET stage_hold = $2, stage_hold_reason = $3,

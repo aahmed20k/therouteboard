@@ -52,6 +52,10 @@ try {
   ({ clusterOwners, lastSeen, clusterList } = new Function(`
     const esc = (s) => String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // The account's words, as common.js would provide them.
+    const T = { office: 'office', offices: 'offices', Office: 'Office', Offices: 'Offices',
+      contact: 'contact', contacts: 'contacts', a_office: 'an office' };
+    const countOf = (n, k) => \`\${n} \${Number(n) === 1 ? T[k] : T[k + 's']}\`;
     ${lift('clusterOwners')}
     ${lift('lastSeen')}
     ${lift('clusterList')}
@@ -127,7 +131,7 @@ if (clusterList) {
     order[1] === 'Avon Family' && order[2] === 'Sample Beech Medical', order.join(' | '));
   yes('the overdue one is marked, not just coloured', /<li class="due">/.test(html));
   yes('an empty cluster says so rather than drawing nothing',
-    /No practices in this group/.test(clusterList([])));
+    /No offices in this group/.test(clusterList([])));
 }
 
 // ---- the parts that are not pure ------------------------------------------

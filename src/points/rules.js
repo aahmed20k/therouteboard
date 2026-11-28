@@ -10,6 +10,9 @@
 // is the ledger's business, not a rule's, because both of those are questions
 // about history and this file does not get to see history.
 
+const zone = require('../zone');
+const { words: W } = require('../terms');
+
 // A business date is the date where the pharmacy is, not where the server is.
 // A visit finished at 7pm Eastern belongs to that day; a server on UTC filed
 // it under tomorrow, which is the bug the date fix in the fix list is about.
@@ -23,7 +26,7 @@ function dayOf(when, tz) {
     }).format(d);
   } catch (e) {
     return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+      timeZone: zone.get(), year: 'numeric', month: '2-digit', day: '2-digit',
     }).format(d);
   }
 }
@@ -101,7 +104,7 @@ function forVisit(facts = {}) {
 
   out.push({ rule_key: 'visit_verified', points: null, note: null });
   if (String(facts.tier || '').toUpperCase() === 'A') {
-    out.push({ rule_key: 'visit_a_tier', points: null, note: 'tier A practice' });
+    out.push({ rule_key: 'visit_a_tier', points: null, note: `tier ${W().A_office}` });
   }
   return { awards: out, verified: true, why: [] };
 }
@@ -233,7 +236,7 @@ function forReferral(facts = {}) {
     out.push({
       rule_key: 'first_referral_site',
       points: null,
-      note: 'first referral this practice has ever sent',
+      note: `first ${W().referral} this ${W().office} has ever sent`,
     });
   } else if (Number(facts.dormant_days) >= DORMANT_DAYS) {
     out.push({

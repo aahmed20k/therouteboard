@@ -114,13 +114,13 @@ eq('a site prescribing nothing we provide says so',
   'Nothing we provide is prescribed here, on the lists we hold');
 eq('all locked up says so',
   s.opportunityLine(site({ n_ig: 4, n_split: 0, top_orgs: [{ org: 'RIVAL ALPHA', n: 4 }] })),
-  '4 IG prescribers, all sending 100% elsewhere — mostly to Rival Alpha');
+  '4 contacts on immunology, all sending 100% elsewhere — mostly to Rival Alpha');
 eq('splitters are counted',
   s.opportunityLine(site({ n_ig: 11, n_split: 8, top_orgs: [{ org: 'EXAMPLE HEALTH SYSTEM DAYTON', n: 3 }] })),
-  '8 of 11 IG prescribers already split their business — mostly to Example Health System Dayton');
+  '8 of 11 contacts on immunology already split their business — mostly to Example Health System Dayton');
 eq('one prescriber is singular',
   s.opportunityLine(site({ n_ig: 1, n_split: 1, top_orgs: [] })),
-  '1 of 1 IG prescriber already split their business');
+  '1 of 1 contact on immunology already split their business');
 
 console.log('\n--- pitch guidance per opponent ---');
 for (const cat of ['rival', 'hospital', 'practice', 'unknown']) {

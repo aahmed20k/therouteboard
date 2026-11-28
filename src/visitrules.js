@@ -24,6 +24,7 @@
 // worse than a bad stop.
 
 const scoring = require('./scoring');
+const { words: W } = require('./terms');
 const routeplan = require('./routeplan');
 
 const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -47,7 +48,7 @@ function find(bySite, siteId, date) {
 const HELD = {
   no_reps: 'Told us they do not see reps',
   needs_appointment: 'Appointment only, and none is booked',
-  prescriber_away: 'Prescriber is not in on the days being routed',
+  get prescriber_away() { return `${W().Contact} is not in on the days being routed`; },
 };
 
 /**

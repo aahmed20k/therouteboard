@@ -219,7 +219,7 @@ assert "  and says the rule" "true" "$(ev "/no patient details/i.test(o.error)")
 assert "nothing was logged" "0" \
   "$($PSQL "select count(*) from referrals where id > $REF0")"
 code=$(log "{\"site_id\":$A,\"received_date\":\"$BIZ\",\"therapy\":\"IVIG\",
-  \"note\":\"Faxed 03/14/2026, call (513) 555-0142, NPI 1245319599\"}")
+  \"note\":\"Faxed 03/14/2026, call (513) 555-0142, NPI 1245319590\"}")
 check "a note about the practice is fine" 201 "$code"
 
 echo

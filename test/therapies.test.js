@@ -153,10 +153,10 @@ const yes = (l, cond, extra = '') => (cond ? ok(l, extra) : bad(l, extra));
 
     // wording
     yes('one line reads naturally',
-      /^1 of 4 IG prescribers already split/.test(scoring.opportunityLine(viaMix)),
+      /^1 of 4 immunology contacts already split/.test(scoring.opportunityLine(viaMix)),
       scoring.opportunityLine(viaMix));
     yes('several lines are named with their volume',
-      /3 TPN \(400 claims\)/.test(scoring.opportunityLine(multi)),
+      /3 nutrition \(400 claims\)/.test(scoring.opportunityLine(multi)),
       scoring.opportunityLine(multi));
     yes('a site whose only line is switched off says so',
       /no priority/.test(scoring.opportunityLine(tpnOnly, { tpn: 0 })),

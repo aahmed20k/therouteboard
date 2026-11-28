@@ -14,6 +14,8 @@
 // Pure: no database, no clock, no request. The route does the reading and
 // writing; this decides what is allowed.
 
+const { words: W } = require('./terms');
+
 // Every state a referral can be in. The first four predate this file and are
 // unchanged; missing_info and lost were added because they describe places
 // referrals really sit and nothing else did.
@@ -75,14 +77,14 @@ function check({ from, to, reason, chaseBy }) {
   if (!allowed) {
     // A row holding something the app has never heard of. Say so rather than
     // letting it move anywhere, which is the one way a bad value spreads.
-    return { ok: false, error: `This referral is in an unknown state (${from}).` };
+    return { ok: false, error: `This ${W().referral} is in an unknown state (${from}).` };
   }
   if (!allowed.includes(to)) {
     return {
       ok: false,
       error: allowed.length
-        ? `A referral in "${from}" can only go to: ${allowed.join(', ')}.`
-        : `A referral in "${from}" has finished — it cannot be moved again.`,
+        ? `${W().A_referral} in "${from}" can only go to: ${allowed.join(', ')}.`
+        : `${W().A_referral} in "${from}" has finished — it cannot be moved again.`,
     };
   }
   if (NEEDS_REASON.has(to) && !hasText(reason)) {

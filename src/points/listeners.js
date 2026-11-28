@@ -7,6 +7,7 @@
 // that silently does nothing is the worst outcome here.
 
 const db = require('../db');
+const { words: W } = require('../terms');
 const events = require('../events');
 const { businessTz } = require('../clock');
 const rules = require('./rules');
@@ -212,7 +213,7 @@ async function creditFor(e) {
     [e.referral_id],
   );
   if (!touch || !touch.user_id) {
-    return { why: 'nothing happened at this practice inside the window' };
+    return { why: `nothing happened at this ${W().office} inside the window` };
   }
   if (touch.kind !== 'visit' || !touch.visit_id) {
     return { why: `the last thing before it was a ${touch.kind || 'non-visit'}`, };
@@ -297,7 +298,7 @@ async function onReferralUpdated(e) {
     await store.reverse({
       sourceType: 'referral',
       sourceId: e.referral_id,
-      note: 'referral moved to another practice',
+      note: `${W().referral} moved to another ${W().office}`,
     });
     await db.query('DELETE FROM pts_referral_credit WHERE referral_id = $1', [e.referral_id]);
     await onReferral(e);
@@ -335,7 +336,7 @@ async function onReferralDeleted(e) {
   await store.reverse({
     sourceType: 'referral',
     sourceId: e.referral_id,
-    note: 'referral deleted',
+    note: `${W().referral} deleted`,
   });
 }
 

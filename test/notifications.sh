@@ -98,7 +98,7 @@ assert "all three landed" "3" "$(v '.assigned')"
 
 code=$(get caller /api/notifications); check "the caller checks" 200 "$code"
 assert "and has one" "1" "$(v '.unread')"
-assert "naming the number" "true" "$(ev "/3 practices/.test(o.items[0].title)")"
+assert "naming the number" "true" "$(ev "/3 offices/.test(o.items[0].title)")"
 assert "carrying the note" "true" "$(ev "/Before Thursday/.test(o.items[0].body)")"
 assert "and the due date" "true" "$(ev "o.items[0].body.includes('$TODAY')")"
 assert "pointing at the queue" "/calls" "$(v '.items[0].link')"

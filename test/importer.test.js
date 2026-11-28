@@ -13,6 +13,7 @@ const ok = (m, extra = '') => { console.log(`ok    ${m.padEnd(56)} ${extra}`); p
 const bad = (m, extra = '') => { console.log(`FAIL  ${m.padEnd(56)} ${extra}`); fail++; };
 const eq = (m, got, want) => (String(got) === String(want) ? ok(m, got) : bad(m, `got "${got}" want "${want}"`));
 const gt = (m, a, b) => (Number(a) > Number(b) ? ok(m, `${a} > ${b}`) : bad(m, `${a} not > ${b}`));
+const yes = (m, cond, extra = '') => (cond ? ok(m, extra) : bad(m, extra));
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rb-import-'));
 function write(name, rows, sheetName = 'Sheet1') {
@@ -36,7 +37,7 @@ async function throws(label, fn, re) {
   // Nothing here shares a column name with the synthetic fixture.
   const alt = write('alt-layout.xlsx', [
     {
-      'NPI Number': '1234567893', 'Provider Name': 'Smith, Jane',
+      'NPI Number': '1234567894', 'Provider Name': 'Smith, Jane',
       'Street Address': '100 Main St Suite 400', 'City': 'Mason', 'State': 'OH',
       'Postal Code': '45040-1234', 'Telephone': '(513) 555-0100',
       'Primary Specialty': 'Internal Medicine', 'Secondary Specialty': 'Rheumatology',
@@ -44,7 +45,7 @@ async function throws(label, fn, re) {
       'Current Supplier': 'RIVAL ALPHA', 'Percent Sent': 60,
     },
     {
-      'NPI Number': '1234567810', 'Provider Name': 'Lee, Bob',
+      'NPI Number': '1234567811', 'Provider Name': 'Lee, Bob',
       'Street Address': '100 MAIN STREET', 'City': 'Mason', 'State': 'OH',
       'Postal Code': '45040', 'Telephone': '5135550100',
       'Primary Specialty': 'Internal Medicine', 'Secondary Specialty': 'Neurology',
@@ -181,9 +182,31 @@ async function throws(label, fn, re) {
   eq('name source says so', r10.sites[0].nameSource, 'address');
 
   console.log('\n--- files that cannot be imported fail with a usable message ---');
-  await throws('a sheet with no NPI column is refused',
-    async () => parseWorkbook(write('nonpi.xlsx', [{ name: 'A', address: '1 St', zip: '45040' }]), 'x'),
-    /npi/i);
+  // No ID column is not a reason to refuse a list: plenty of businesses have
+  // no ID for the people they visit. One is made from the name and address,
+  // the same every import, so a second import updates rather than duplicates.
+  {
+    const a = await parseWorkbook(write('nonpi.xlsx', [{ name: 'Lee, Ann', address: '1 St', zip: '45040' }]), 'x');
+    const b = await parseWorkbook(write('nonpi2.xlsx', [{ name: 'Lee, Ann', address: '1 St', zip: '45040' }]), 'x');
+    const id = a.sites[0] && a.sites[0].providers[0] && a.sites[0].providers[0].npi;
+    yes('a sheet with no ID column still imports, with a made-up ID', /^X[0-9A-F]{12}$/.test(id || ''), id);
+    eq('  and the same row gets the same ID next time', b.sites[0].providers[0].npi, id);
+  }
+
+  console.log('\n--- columns chosen on the screen win over the guess ---');
+  {
+    const rows = [{ Customer: 'Lee, Ann', 'Where': '5 Oak St', 'Post code': '45040', Code: 'C-77' }];
+    const guessed = await parseWorkbook(write('odd.xlsx', rows), 'odd.xlsx').catch((e) => e);
+    yes('headers nobody guesses are refused without a mapping', guessed instanceof Error);
+    const r = await parseWorkbook(write('odd2.xlsx', rows), 'odd2.xlsx',
+      { mapping: { name: 'Customer', address: 'Where', zip: 'Post code', npi: 'Code' } });
+    eq('with one, the name is read from the chosen column', r.sites[0].providers[0].name, 'Lee, Ann');
+    eq('  the address too', r.sites[0].addrKey, '5 OAK ST');
+    eq('  and a lettered ID is kept as written', r.sites[0].providers[0].npi, 'C-77');
+    const off = await parseWorkbook(write('off.xlsx', [{ NPI: '1234567894', Name: 'A, B', Address: '1 St', Zip: '45040', City: 'Mason' }]),
+      'off.xlsx', { mapping: { city: '' } });
+    eq('a column switched off is not read', off.sites[0].city || '', '');
+  }
   await throws('a sheet with no address column is refused',
     async () => parseWorkbook(write('noaddr.xlsx', [{ npi: '1', name: 'A', zip: '45040' }]), 'x'),
     /address/i);
@@ -198,7 +221,7 @@ async function throws(label, fn, re) {
 
   console.log('\n--- unmapped columns are reported so nothing goes unnoticed ---');
   const r11 = await parseWorkbook(write('extra.xlsx', [{
-    npi: '1870000001', name: 'A', address: '1 Extra Rd', city: 'Mason', zip: '45040',
+    npi: '1870000002', name: 'A', address: '1 Extra Rd', city: 'Mason', zip: '45040',
     specialty: 'Rheumatology', favourite_colour: 'blue', some_internal_id: 'X99',
   }]), 'extra.xlsx');
   const un = r11.warnings.find((w) => w.kind === 'unmapped_columns');
@@ -258,9 +281,9 @@ async function throws(label, fn, re) {
        'Highest Affiliated Organization', null],
       ['Name', 'NPI', 'Street Address', 'City', 'ZIP Code', 'Total - All',
        'Code Set', 'Total - All Payers', 'Organization Name', '% of Orders'],
-      ['LEE, AMY', '1821055575', '7450 Hospital Dr Ste 460', 'Dublin', '43016', 41,
+      ['LEE, AMY', '1821055576', '7450 Sample Dr Ste 460', 'Dublin', '43016', 41,
        'Anti-Infectives', 12, 'RIVAL BRAVO HEALTH INC', 0.42],
-      ['PATEL, RAJ', '1639494032', '7450 HOSPITAL DRIVE', 'Dublin', '43016', 88,
+      ['PATEL, RAJ', '1639494033', '7450 SAMPLE DRIVE', 'Dublin', '43016', 88,
        'Anti-Infectives', 20, 'RIVAL BRAVO HEALTH INC', 0.51],
     ]);
     const p = await parseWorkbook(f, 'vendor.xlsx');
@@ -291,8 +314,8 @@ async function throws(label, fn, re) {
     const f = writeGrid('npi-suffix.xlsx', [
       ['Name', 'NPI', 'Street Address', 'City', 'ZIP Code',
        'Medicare FFS Medical Group (Highest Percentage of Claims)'],
-      ['LEE, AMY', '1821055575', '9500 Euclid Ave', 'Cleveland', '44195',
-       'EXAMPLE MEDICAL CENTER [1679525919]'],
+      ['LEE, AMY', '1821055576', '9500 Example Ave', 'Cleveland', '44195',
+       'EXAMPLE MEDICAL CENTER [1999999990]'],
     ]);
     const p = await parseWorkbook(f, 'npi-suffix.xlsx');
     eq('the bracketed NPI is stripped from the practice name',
@@ -307,7 +330,7 @@ async function throws(label, fn, re) {
     const f = writeGrid('empty-group.xlsx', [
       ['Name', 'NPI', 'Street Address', 'City', 'ZIP Code',
        'Medicare FFS Medical Group (Highest Percentage of Claims)'],
-      ['LEE, AMY', '1821055575', '9500 Euclid Ave', 'Cleveland', '44195', '[]'],
+      ['LEE, AMY', '1821055576', '9500 Example Ave', 'Cleveland', '44195', '[]'],
     ]);
     const p = await parseWorkbook(f, 'empty-group.xlsx');
     const n = p.sites[0] && p.sites[0].name;
@@ -322,7 +345,7 @@ async function throws(label, fn, re) {
   {
     const f = writeGrid('odd-line.xlsx', [
       ['Name', 'NPI', 'Street Address', 'City', 'ZIP Code', 'Code Set', 'Total - All'],
-      ['LEE, AMY', '1821055575', '1 Main St', 'Dayton', '45409', 'Gene Therapy', 50],
+      ['LEE, AMY', '1821055576', '1 Main St', 'Dayton', '45409', 'Gene Therapy', 50],
     ]);
     const p = await parseWorkbook(f, 'odd-line.xlsx');
     const w = p.warnings.find((x) => x.kind === 'unknown_therapy');

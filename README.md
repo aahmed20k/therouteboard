@@ -75,6 +75,37 @@ exist, so an item leaves the list the moment the work is logged
 A short breadcrumb trail is kept while a day is open and deleted after 30 days
 (`settings.trail.retention_days`). Tell whoever you hire before their first day.
 
+## Making it yours
+
+Nothing about a particular business is built in. A manager sets it under
+**Manage → Data**:
+
+| Section | What it holds |
+|---|---|
+| **Words & debrief** | What the app calls the places reps visit, the people there, what you hope they send you and what you sell ("office", "contact", "referral", "product line" out of the box). The wording of every debrief answer and the four qualifying questions, and up to ten questions of your own. |
+| **Product lines** | Your lines: name, short forms, the other names an import might use, which specialties buy each, the products on it, its priority, and whether you still sell it. |
+| **Cheat sheets** | One per product line, shown to a rep at an office that buys that line. |
+| **Phone script** | What a caller says, question by question. |
+| **Competitors** | Who you are up against, by name and by words in a name, and the words that mark a hospital or health system. |
+| **Company & routing** | Company name, home base, time zone, what counts as a long day, who to ring for help, and how offices are grouped into clusters. |
+| **Points** (add-on) | What each kind of work earns, edited in the rules editor. |
+
+The words reach every screen through `/api/account.js`, which each page loads
+before its own scripts, and the server's own messages through `src/terms.js`.
+
+**Importing your list.** Any spreadsheet works. The import screen guesses which
+column is which and shows its guess; change any of them and check again. Only a
+name and a street address are required; a list with no ID column gets IDs made
+from the name and address, the same each time, so a re-import updates rather
+than duplicates. The columns you settle on are remembered for next time.
+
+**Sample data.** A fresh install starts with a made-up company, Acme Field
+Services, and its product lines. On the import screen, **Try the sample one**
+loads `public/samples/acme-offices.csv`: about a hundred made-up offices and
+four hundred contacts around Cincinnati and Dayton. Every name, street, phone
+number and ID in it is invented (no ID passes the NPI check digit, so none can
+be a real NPI). `node scripts/make-sample.js` rebuilds it.
+
 ## No patient data
 
 The schema has no column for a patient, and `src/nophi.js` refuses free-text
@@ -102,7 +133,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 A fresh database starts with neutral defaults for a made-up company (Acme
-Field Services). Change the home base, call script and the rest under Manage.
+Field Services). See *Making it yours* below.
 
 ## Importing a list
 
@@ -163,6 +194,8 @@ once and paste the output in.
 002_points.sql     the points add-on
 003_notes.sql      the notes add-on
 004_defaults.sql   default settings and starter data (never overwrites edits)
+005_account_settings.sql   words, time zone, competitors, help contact, debrief
+                   wording, import mapping; richer product lines
 ```
 
 New changes go in new numbered files. `npm run migrate` applies what has not
@@ -186,12 +219,18 @@ src/
   schedule.js    building routes weeks ahead
   followups.js   the follow-up list
   nophi.js       the no-patient-details guard
+  account.js     loads the account's settings into the registries below
+  terms.js       the words the app uses (office, contact, referral, product)
+  lines.js       product lines
+  orgs.js        competitors and hospitals, by name
+  zone.js        the time zone
+  debriefwords.js  the debrief's wording and extra questions
   points/        the points add-on
   notes/         the notes add-on
 public/          plain HTML, CSS and JS; Leaflet for maps
 scripts/         migrate, seed, import, add a user, generate push keys
 test/            unit, integration and browser suites; run-all.sh runs them
-data/            ZIP centroids and ZIP-to-county lookup
+data/            ZIP centroids and ZIP-to-county lookup (counties: OH, KY, IN only)
 ```
 
 See DEPLOY.md for hosting.

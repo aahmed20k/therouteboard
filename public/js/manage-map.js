@@ -255,12 +255,12 @@ async function loadMap() {
                 'border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3)"></div>',
         }),
       }).addTo(MAP).bindPopup(
-        `<div class="pin-pop"><h4>${esc(base.name || 'The pharmacy')}</h4>`
+        `<div class="pin-pop"><h4>${esc(base.name || 'Home base')}</h4>`
         + `<p>${esc(base.addr || '')}</p></div>`
       );
     } else {
-      mapNotice('base', "The pharmacy's position isn't set, so the map is centred "
-        + 'on the practices and route distances are wrong. '
+      mapNotice('base', "The home base's position isn't set, so the map is centred "
+        + `on the ${T.offices} and route distances are wrong. `
         + (ME && ME.can && ME.can.includes('settings:write')
           ? '<a href="/manage?view=data">Set it under Data</a>'
           : 'Ask a manager to set it under Data.'));
@@ -569,7 +569,7 @@ function lastSeen(site) {
 // cluster is to decide where to go, and a name that is due is worth more at
 // the top than alphabetical order is anywhere.
 function clusterList(sites) {
-  if (!sites.length) return '<p class="sub">No practices in this group.</p>';
+  if (!sites.length) return `<p class="sub">No ${T.offices} in this group.</p>`;
   const sorted = [...sites].sort((a, b) =>
     (Number(!!b.overdue) - Number(!!a.overdue))
     || String(a.name || '').localeCompare(String(b.name || '')));
@@ -609,10 +609,10 @@ function keyHtml() {
     ${rank}
     ${row(sw(CLUSTER_COLOUR.none, true), 'Grey', 'unranked')}
     <p class="keyhead">Circle fill — whether a rep has been, on the day shown</p>
-    ${row(sw(CLUSTER_COLOUR.green), 'Green', 'every practice visited')}
+    ${row(sw(CLUSTER_COLOUR.green), 'Green', `every ${T.office} visited`)}
     ${row(sw(CLUSTER_COLOUR.yellow), 'Amber', 'some visited')}
     ${row(sw(CLUSTER_COLOUR.red), 'Red', 'none visited')}
-    <p class="keyhead">Pins — one practice</p>
+    <p class="keyhead">Pins — one ${T.office}</p>
     ${row(sw(PIN.lead), 'Lead', 'a caller says they will see a rep')}
     ${row(sw(PIN.maybe), 'Maybe', 'a soft yes')}
     ${row(sw(PIN.due), 'Due', 'past its cadence')}
@@ -689,7 +689,7 @@ function paintClusters() {
     ? `<p class="clu-rank"><b>#${c.rank} of ${MAP_RANKED}</b> by importance${
       c.rank_note ? ` — ${esc(c.rank_note)}` : ''}</p>`
     : '<p class="clu-rank">Not ranked</p>'}
-      <p>${plural(c.total || c.n_sites || 0, 'practice')} · ${c.done || 0} visited in the
+      <p>${countOf(c.total || c.n_sites || 0, 'office')} · ${c.done || 0} visited in the
          last ${CLUSTER_WINDOW_DAYS} days</p>
       <p class="clu-who">${clusterOwners(mine)}</p>
       ${clusterList(mine)}
@@ -703,7 +703,7 @@ async function assignCluster(clusterId, userId) {
   if (!c || !c.site_ids || !c.site_ids.length) { toast('That cluster is empty.'); return; }
   const who = MAP_CLUSTER_PEOPLE.find((u) => String(u.id) === String(userId));
   if (!who) return;
-  if (!confirm(`Put all ${c.site_ids.length} practices in ${c.label} on ${who.name}'s`
+  if (!confirm(`Put all ${c.site_ids.length} ${T.offices} in ${c.label} on ${who.name}'s`
     + ` route for ${fmtDate(MAP_DAY)}?`)) return;
   try {
     const r = await api.post('/api/plan/by-sites', {
@@ -927,7 +927,7 @@ async function paintFocusRoute(explicitDate) {
         <p>${t.start.at ? esc(fmtDateTime(t.start.at)) : 'time not recorded'}${
   t.start.source === 'manual' ? ' · entered by hand' : ' · from the phone'}</p>
         <p class="sub">The route is measured from here rather than from the
-           pharmacy, and ends at the last stop.</p></div>`);
+           home base, and ends at the last stop.</p></div>`);
   }
 
   // And where they were when they called it a day, if the phone knew.

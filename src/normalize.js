@@ -111,66 +111,41 @@ function cleanText(s) {
 
 // --- who the referral currently goes to -------------------------------------
 // Three different sales conversations, so the category drives both the priority
-// score and the guidance the rep sees before walking in.
-
-const NATIONAL_RIVALS = [
-  'RIVAL ALPHA', 'RIVAL HOTEL', 'RIVAL BRAVO', 'RIVAL CHARLIE', 'RIVAL FOXTROT', 'RIVAL GOLF', 'RIVAL DELTA',
-  'RIVAL INDIA', 'RIVAL ECHO', 'RIVAL JULIET', 'RIVAL KILO', 'RIVAL LIMA', 'RIVAL MIKE', 'RIVAL NOVEMBER',
-  'INFUSION SERVICES', 'HOME INFUSION', 'ACME FIELD SERVICES',
-];
-
-const HOSPITAL_MARKERS = [
-  'HOSPITAL', 'MEDICAL CENTER', 'HEALTH SYSTEM', 'REGIONAL MEDICAL', 'VAMC', 'CHILDREN\'S HOSPITAL',
-];
+// score and the guidance the rep sees before walking in. Which names count as a
+// competitor or a hospital is per account: see src/orgs.js.
+const orgs = require('./orgs');
+const lines = require('./lines');
 
 function classifyOrg(org) {
-  const o = String(org == null ? '' : org).toUpperCase().trim();
+  const o = String(org == null ? '' : org).trim();
   if (!o) return 'unknown';
-  if (NATIONAL_RIVALS.some((k) => o.includes(k))) return 'rival';
-  if (HOSPITAL_MARKERS.some((k) => o.includes(k))) return 'hospital';
+  if (orgs.isOurs(o)) return 'unknown';
+  if (orgs.isCompetitor(o)) return 'rival';
+  if (orgs.isHospital(o)) return 'hospital';
   return 'practice';
 }
 
-// --- is this prescriber plausibly an IG referral source? --------------------
-// Internal and family medicine dominate the raw counts but rarely initiate IG.
-// These are the specialties that do.
-const IG_MARKERS = [
-  'HEMATOL', 'ONCOL', 'NEUROL', 'RHEUMATOL', 'ALLERG', 'IMMUNOL',
-  'INFECTIOUS', 'DERMATOL', 'NEUROMUSCULAR', 'CHILD NEUROLOGY',
-];
-
+// --- does this provider prescribe the primary line? --------------------------
+// Specialty decides it when the file says nothing else. The markers belong to
+// each product line and are edited with it (src/lines.js).
 function isIgRelevant(specialty, subspecialty) {
+  const markers = lines.markers(lines.primary()) || [];
   const t = `${specialty || ''} ${subspecialty || ''}`.toUpperCase();
-  return IG_MARKERS.some((k) => t.includes(k));
+  return markers.some((k) => t.includes(k));
 }
 
-// --- which specialties plausibly prescribe each therapy line ----------------
-// Kept here, not in the database, because the importer runs without one. The
-// same list is seeded into the therapies table by migrations/004_defaults.sql; change both.
-const THERAPY_MARKERS = {
-  ig: IG_MARKERS,
-  antiinf: ['RHEUMATOL', 'GASTRO', 'DERMATOL'],
-  tpn: ['GASTRO', 'SURGERY', 'COLON', 'CRITICAL CARE', 'NUTRITION', 'ONCOL'],
-  abx: ['INFECTIOUS', 'ORTHOP', 'SURGERY'],
-  asthma: ['ALLERG', 'IMMUNOL', 'PULMON'],
-  pulm: ['PULMON', 'CRITICAL CARE', 'SLEEP'],
-  alpha1: ['PULMON', 'HEPATOL'],
-  neuro: ['NEUROL', 'NEUROMUSCULAR', 'CHILD NEUROLOGY'],
-};
-
 /**
- * Is this provider really on this therapy line?
+ * Is this provider really on this product line?
  *
- * Volume settles it: a row carrying claims or patients for a therapy is proof
- * the provider prescribes it, whatever their listed specialty says. Without
- * volume the sheet is only a contact list — the IG list, for instance, holds
- * every provider at each practice, most of whom never initiate IG — so fall
- * back to whether the specialty is one that prescribes that therapy.
+ * Volume settles it: a row carrying claims or patients for a line is proof
+ * the provider is on it, whatever their listed specialty says. Without
+ * volume the sheet is only a contact list, so fall back to whether the
+ * specialty is one the line's markers name.
  */
 function therapyApplies(code, specialty, subspecialty, hasVolume) {
   if (hasVolume) return true;
-  const markers = THERAPY_MARKERS[code];
-  if (!markers) return true;          // a line we hold no opinion about
+  const markers = lines.markers(code);
+  if (!markers || !markers.length) return true;   // a line with no opinion
   const t = `${specialty || ''} ${subspecialty || ''}`.toUpperCase();
   return markers.some((k) => t.includes(k));
 }
@@ -183,8 +158,16 @@ function tierFor(nIg) {
 
 const CADENCE = { A: 14, B: 30, C: 90 };
 
+// Read live from the product lines, for callers that want the whole map.
+const THERAPY_MARKERS = new Proxy({}, {
+  get: (_, code) => (typeof code === 'string' ? lines.markers(code) || undefined : undefined),
+  has: (_, code) => !!lines.find(code),
+  ownKeys: () => lines.codes(),
+  getOwnPropertyDescriptor: (_, code) => (lines.find(code)
+    ? { enumerable: true, configurable: true, value: lines.markers(code) } : undefined),
+});
+
 module.exports = {
   normalizeAddress, titleCase, cleanText, classifyOrg, isIgRelevant,
-  tierFor, CADENCE, NATIONAL_RIVALS, HOSPITAL_MARKERS, IG_MARKERS,
-  THERAPY_MARKERS, therapyApplies,
+  tierFor, CADENCE, THERAPY_MARKERS, therapyApplies,
 };

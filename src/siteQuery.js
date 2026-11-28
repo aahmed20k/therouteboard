@@ -95,7 +95,7 @@ function decorate(row, cfg) {
 async function scoringConfig() {
   const [cfg, weights] = await Promise.all([
     db.getSetting('scoring', {}),
-    db.getSetting('therapy_weights', {}),
+    db.getWeights(),
   ]);
   return { ...cfg, therapy_weights: { ...(cfg.therapy_weights || {}), ...(weights || {}) } };
 }

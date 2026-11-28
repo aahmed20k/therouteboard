@@ -21,23 +21,22 @@
 
 const db = require('./db');
 const scoring = require('./scoring');
+const lines = require('./lines');
 
-// The order sheets are shown and edited in. Not alphabetical: IG first
-// because it is most of the business, then the rest of the infusion lines,
-// then the respiratory pair. Pulmonology is its own line and not folded
-// into the asthma biologic — different prescribers, different conversation.
-const ORDER = ['ig', 'neuro', 'antiinf', 'abx', 'tpn', 'alpha1', 'asthma', 'pulm'];
+// The order sheets are shown and edited in: the product lines' own order,
+// which a manager sets. Only active lines get a sheet on a rep's screen.
+const order = () => lines.active().map((l) => l.code);
 
 // What has to be filled in before a rep is shown the sheet at all.
 const REQUIRED = ['how_to_refer', 'what_we_need', 'benefits_check', 'form_url'];
 
 const FIELD_LABEL = {
-  lines_fit: 'Lines that fit here',
-  how_to_refer: 'How to refer',
-  what_we_need: 'What we need',
-  benefits_check: 'Benefits check',
-  form_url: 'Referral form',
-  signed_order: 'Signed order',
+  lines_fit: 'Products that fit here',
+  how_to_refer: 'How to send us one',
+  what_we_need: 'What we need from them',
+  benefits_check: 'How long it takes',
+  form_url: 'Form to leave behind',
+  signed_order: 'Sign-off needed',
   notes: 'Notes',
 };
 
@@ -66,6 +65,7 @@ const isReady = (sheet) => blanks(sheet).length === 0;
 async function all() {
   const rows = await db.many('SELECT * FROM cheat_sheets');
   const byCode = new Map(rows.map((r) => [r.therapy, r]));
+  const ORDER = order();
   const codes = ORDER.concat(rows.map((r) => r.therapy).filter((c) => !ORDER.includes(c)));
   const seen = new Set();
   const out = [];
@@ -76,7 +76,8 @@ async function all() {
     if (!row) continue;
     out.push({
       ...row,
-      label: scoring.THERAPY_LABEL[code] || code,
+      label: lines.name(code),
+      active: !!(lines.find(code) || {}).active,
       blanks: blanks(row),
       ready: isReady(row),
     });
@@ -102,7 +103,8 @@ async function forSite(site, weights = {}) {
   if (!here.length) return [];
 
   const lead = scoring.therapyProfile(site, weights).lead;
-  const sheets = (await all()).filter((s) => here.includes(s.therapy));
+  const ORDER = order();
+  const sheets = (await all()).filter((s) => here.includes(s.therapy) && ORDER.includes(s.therapy));
   sheets.sort((a, b) => {
     if (a.therapy === lead) return -1;
     if (b.therapy === lead) return 1;
@@ -136,11 +138,11 @@ async function save(therapy, patch, userId) {
     [therapy, userId || null, ...vals],
   );
   const row = rows[0];
-  return { ...row, label: scoring.THERAPY_LABEL[therapy] || therapy,
+  return { ...row, label: lines.name(therapy),
     blanks: blanks(row), ready: isReady(row) };
 }
 
 module.exports = {
   all, forSite, save, blanks, isReady, isPlaceholder,
-  ORDER, REQUIRED, FIELD_LABEL,
+  order, REQUIRED, FIELD_LABEL,
 };

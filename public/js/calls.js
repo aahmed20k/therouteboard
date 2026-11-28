@@ -144,9 +144,9 @@ const POLICY_LABEL = {
 
 // Short, scannable names for what a call still has to establish.
 const NEED_CHIP = {
-  name: 'the name on the door', contact: 'who handles referrals',
+  name: 'the name on the door', contact: `who handles ${T.referrals}`,
   policy: 'do they see reps', window: 'best time to call in',
-  days: 'which days the prescriber is in', phone: 'a working number',
+  days: `which days the ${T.contact} is in`, phone: 'a working number',
 };
 
 const BUCKET = {
@@ -321,7 +321,7 @@ function renderDialer() {
     // the app losing somebody's list.
     const held = WAITING > 0 && !nothingAssigned;
     setHTML(el, `<div class="dial-done">
-      <h2>${nothingAssigned ? 'No practices assigned to you yet.'
+      <h2>${nothingAssigned ? `No ${T.offices} assigned to you yet.`
     : held ? `${WAITING} waiting on a call-back time.`
       : 'Nothing left to call.'}</h2>
       <p class="sub">${nothingAssigned
@@ -437,9 +437,9 @@ function routerLine(i) {
   i.router_role ? `, ${esc(i.router_role)}` : ''} — ask for them by name.</p>`;
   }
   if (n < ROUTER_MIN) return '';
-  return `<p class="rline hunt"><strong>${plural(n, 'prescriber')} here.</strong>
-    You will not get them one at a time — find whoever routes infusion
-    referrals for the building, and tick <em>everything goes through them</em>
+  return `<p class="rline hunt"><strong>${countOf(n, 'contact')} here.</strong>
+    You will not get them one at a time — find whoever routes
+    ${T.referrals} for the building, and tick <em>everything goes through them</em>
     on the form.</p>`;
 }
 
@@ -459,7 +459,7 @@ function visitLine(i) {
 // like the same practice on both screens.
 function chipsFor(i) {
   const c = [`<span class="chip ${i.tier.toLowerCase()}">Tier ${i.tier}</span>`,
-    `<span class="chip">${i.n_providers} prescriber${i.n_providers === 1 ? '' : 's'}</span>`];
+    `<span class="chip">${i.n_providers} ${T.contact}${i.n_providers === 1 ? '' : 's'}</span>`];
   if (i.lead_therapy) c.push(`<span class="chip open">${esc(therapyLabel(i.lead_therapy.code))}</span>`);
   c.push(`<span class="chip">${esc(i.zone || 'Unzoned')}</span>`);
   if (i.visit_policy === 'appointment') c.push('<span class="chip warn">appointment only</span>');
@@ -587,21 +587,21 @@ function detailForm(i, outcome) {
 
   if (outcome === 'reached') {
     if (need.has('name')) {
-      f.push(`<label class="f wide"><span class="eyebrow">Practice name as they say it</span>
+      f.push(`<label class="f wide"><span class="eyebrow">${T.Office} name as they say it</span>
         <input id="cName" value="${esc(i.name)}"></label>
         <label class="cb wide"><input type="checkbox" id="cNameOk">
         <span>That's the name on the door</span></label>`);
     }
     if (need.has('contact')) {
-      f.push(`<label class="f"><span class="eyebrow">Who handles referrals</span>
+      f.push(`<label class="f"><span class="eyebrow">Who handles ${T.referrals}</span>
           <input id="cContact" placeholder="name"></label>
         <label class="f"><span class="eyebrow">Their job</span>
-          <input id="cContactRole" placeholder="e.g. referral coordinator"></label>
+          <input id="cContactRole" placeholder="e.g. ${T.referral} coordinator"></label>
         <label class="cb wide"><input type="checkbox" id="cRouter"${
   Number(i.n_providers || 0) >= ROUTER_MIN ? ' data-hint="1"' : ''}>
           <span>Everything here goes through them${
   Number(i.n_providers || 0) >= ROUTER_MIN
-    ? ` — worth asking at a practice this size (${plural(Number(i.n_providers), 'prescriber')})`
+    ? ` — worth asking at ${T.a_office} this size (${countOf(Number(i.n_providers), 'contact')})`
     : ''}</span></label>`);
     }
     if (need.has('policy')) {
@@ -614,7 +614,7 @@ function detailForm(i, outcome) {
         <input id="cWindow" placeholder="e.g. Tue/Thu 9–11a"></label>`);
     }
     if (need.has('days')) {
-      f.push(`<div class="f wide"><span class="eyebrow">Days the prescriber is actually in</span>
+      f.push(`<div class="f wide"><span class="eyebrow">Days the ${T.contact} is actually in</span>
         <div class="daypick" id="cDays">${DAYS.map(([c, l]) =>
           `<label data-day="${c}"><input type="checkbox" value="${c}">${l}</label>`).join('')}</div></div>`);
     }
@@ -641,7 +641,7 @@ function detailForm(i, outcome) {
         <input id="cCallbackTime" type="time" step="300"></label>
     </div>
     <p class="footnote" id="cWhenNote" style="margin:-6px 0 10px">A time keeps the
-      practice out of your queue until then. Without one it is due all day.</p>`);
+      ${T.office} out of your queue until then. Without one it is due all day.</p>`);
   }
   if (outcome === 'wrong_number') {
     f.push(`<label class="f wide"><span class="eyebrow">The right number, if they gave you one</span>
@@ -655,11 +655,11 @@ function detailForm(i, outcome) {
     // manager's follow-up list with the practice attached.
     f.push(`<p class="footnote" style="margin:-2px 0 10px">This takes them off every
       route until a manager fixes the address. Write down whatever they told you
-      below — it goes on the follow-up list with the practice.</p>`);
+      below — it goes on the follow-up list with the ${T.office}.</p>`);
   }
 
   f.push(`<label class="f wide">
-    <span class="eyebrow">Note — about the practice, never about a patient</span>
+    <span class="eyebrow">Note — about the ${T.office}, never about a patient</span>
     <textarea id="cNote" placeholder="what was said"></textarea></label>`);
   if (outcome === 'reached' || outcome === 'gatekeeper') {
     f.push(`<label class="f wide"><span class="eyebrow">Next step</span>
@@ -761,7 +761,7 @@ async function loadSlots(siteId) {
   if (!days.length) {
     // Said plainly, with the reason, because "no days" and "we could not ask"
     // look identical on a screen and only one of them is the manager's to fix.
-    setHTML(box, `<p class="sub">No rep is scheduled in this practice's cluster, or
+    setHTML(box, `<p class="sub">No rep is scheduled in this ${T.office}'s cluster, or
       anywhere near it, in the next six weeks, so there is no day to offer them.
       Anything you book here shows up on the manager's Assign screen as a visit
       with no route under it.</p>${freeTimeHtml()}`);
@@ -769,7 +769,7 @@ async function loadSlots(siteId) {
   }
   setHTML(box, `<p class="sub">Days a rep is already in ${
   esc(days[0].cluster || 'this cluster')} or passing close by. Booking one puts
-    this practice on that route at the hour you pick.</p>
+    this ${T.office} on that route at the hour you pick.</p>
     <div class="bookdays">${days.map((d) => `
       <div class="bookday">
         <span class="eyebrow">${esc(fmtDate(d.date))} · ${esc(d.rep)}${
@@ -861,7 +861,7 @@ function describeWhen() {
   const on = val('cCallback');
   const at = val('cCallbackTime');
   if (!on) {
-    return setText(note, 'A time keeps the practice out of your queue until then.'
+    return setText(note, `A time keeps the ${T.office} out of your queue until then.`
       + ' Without one it is due all day.');
   }
   const when = on === todayBiz() ? 'today'
@@ -1356,16 +1356,16 @@ function renderProgress(s) {
   // the usual way does not work.
   const bigs = (s.no_router || []).length ? `
     <h2 class="sec">Too big to ring your way into</h2>
-    <p class="sub">${plural((s.no_router || []).length, 'practice')} with eight or more
-      prescribers and nobody yet marked as the person referrals go through.
-      One name is the whole practice; thirty calls asking for thirty doctors
+    <p class="sub">${countOf((s.no_router || []).length, 'office')} with eight or more
+      ${T.contacts} and nobody yet marked as the person ${T.referrals} go through.
+      One name is the whole ${T.office}; thirty calls asking for thirty doctors
       is not.</p>
     <div class="alist">${(s.no_router || []).map((x) => `
       <div class="qrow stack">
         <span class="nm"><strong>${esc(x.name)}</strong>
           <span class="where">${esc(x.city || '')}</span></span>
         <span class="chips">${[
-    `<span class="chip">${plural(x.n_providers || 0, 'prescriber')}</span>`,
+    `<span class="chip">${countOf(x.n_providers || 0, 'contact')}</span>`,
     x.n_chased ? `<span class="chip">${x.n_chased} on our lines</span>` : '',
     x.calls ? `<span class="chip">${plural(x.calls, 'call')} so far</span>`
       : '<span class="chip over">never called</span>',
@@ -1378,7 +1378,7 @@ function renderProgress(s) {
     <h2 class="sec" style="margin-top:0">What the calls led to</h2>
     <div class="stats">
       ${stat(prod.appointments_ahead || 0, 'appointments ahead', 'already on routes')}
-      ${stat(prod.leads_open || 0, 'practices worth a visit', `${prod.leads_30d || 0} marked this month`)}
+      ${stat(prod.leads_open || 0, `${T.offices} worth a visit`, `${prod.leads_30d || 0} marked this month`)}
       ${stat(prod.contacts_30d || 0, 'new names to ask for', 'this month')}
       ${stat(prod.callbacks_due || 0, 'call-backs due', prod.callbacks_due ? 'promised, not yet made' : '')}
     </div>
@@ -1396,7 +1396,7 @@ function renderProgress(s) {
       ${stat(s.all_today || 0, 'calls today')}
       ${stat(s.all_week || 0, 'calls this week')}
       ${stat(connect == null ? '—' : connect + '%', 'answered', 'last 30 days')}
-      ${stat(cov.confirmed || 0, 'practices confirmed', `${callable - (cov.confirmed || 0)} never called`)}
+      ${stat(cov.confirmed || 0, `${T.offices} confirmed`, `${callable - (cov.confirmed || 0)} never called`)}
     </div>
 
     <h2 class="sec">Who is on the phone</h2>
@@ -1416,7 +1416,7 @@ function renderProgress(s) {
       ${covRow('Know whether they see reps', cov.with_policy, callable, pct(cov.with_policy || 0))}
       ${covRow('Best time to drop in', cov.with_window, callable, pct(cov.with_window || 0))}
     </div>
-    <p class="footnote">Out of ${callable} practices worth calling.
+    <p class="footnote">Out of ${callable} ${T.offices} worth calling.
       ${cov.do_not_call || 0} asked not to be called and
       ${cov.no_reps || 0} said they do not see reps at all — those are already
       out of the route builder.</p>`);
@@ -1436,7 +1436,7 @@ function renderAppointments(rows) {
   el.className = 'alist';
   $('listHead').hidden = false;
   if (!rows.length) {
-    setHTML(el, '<div class="empty">No appointments booked yet. When a practice gives you ' +
+    setHTML(el, `<div class="empty">No appointments booked yet. When ${T.a_office} gives you ` +
       'a time, put it in the call — it shows up here for the manager to put on a route.</div>');
     return;
   }
@@ -1460,7 +1460,7 @@ function renderConfirm(r) {
   el.className = 'alist';
   $('listHead').hidden = false;
   if (!r.items.length) {
-    setHTML(el, '<div class="empty">Nothing booked for that day. When a practice gives you '
+    setHTML(el, `<div class="empty">Nothing booked for that day. When ${T.a_office} gives you `
       + 'a time, it appears here the afternoon before.</div>');
     return;
   }
@@ -1791,10 +1791,10 @@ function ringbackRow(s) {
       <div class="row-between">
         <div><strong>${esc(s.name)}</strong>
           <small>${esc(s.city || '')}${s.phone ? ` · ${esc(fmtPhone(s.phone))}` : ''}${
-  s.prescribers > 1 ? ` · ${plural(s.prescribers, 'prescriber')}` : ''}</small></div>
+  s.prescribers > 1 ? ` · ${countOf(s.prescribers, 'contact')}` : ''}</small></div>
         <span class="chip">${esc(s.tier || '')}</span>
       </div>
-      ${s.router ? `<p class="sub rbrouter">Routes referrals here:
+      ${s.router ? `<p class="sub rbrouter">Routes ${T.referrals} here:
         <strong>${esc(s.router.name)}</strong>${
   s.router.role ? ` · ${esc(s.router.role)}` : ''}${
   s.router.phone ? ` · ${esc(fmtPhone(s.router.phone))}` : ''}</p>` : ''}
@@ -1811,7 +1811,7 @@ function ringbackRow(s) {
         </div>`
     : '<p class="sub">No message outstanding — log it as an ordinary call.</p>'}
       <button class="btn ghost sm" data-answer="" data-site="${s.id}">
-        ${open.length ? 'None of these' : 'Open this practice'}</button>
+        ${open.length ? 'None of these' : `Open this ${T.office}`}</button>
     </div>`;
 }
 

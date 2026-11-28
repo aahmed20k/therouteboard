@@ -8,12 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Route">
-<title>Sites — Route Board 2.0</title>
+<title>{Offices} — Route Board 2.0</title>
 <link rel="stylesheet" href="/static/css/app.css">
 </head><body>
 <header class="top"><div class="wrap wrap-wide"></div></header>
 <main class="wrap wrap-wide">
-  <h2 class="sec">Referral sites</h2>
+  <h2 class="sec"><span data-t="Offices">Offices</span></h2>
   <p class="sub" id="sub">Loading…</p>
 
   <!-- Two ways to look at the same book: one practice at a time, or by the
@@ -22,7 +22,7 @@
        — the map's green-to-red says how much of a cluster has been visited,
        not whether it is worth visiting. -->
   <nav class="tabs" id="sitesView" aria-label="How to look at it">
-    <button type="button" data-sview="list" aria-current="page">Practices</button>
+    <button type="button" data-sview="list" aria-current="page"><span data-t="Offices">Offices</span></button>
     <button type="button" data-sview="clusters">Clusters</button>
   </nav>
 
@@ -34,13 +34,13 @@
        say what they are set to as chips underneath. -->
   <div id="sv-list">
   <div class="searchbar">
-    <input id="q" type="search" placeholder="Search practice, city, prescriber, NPI, or who they send to">
+    <input id="q" type="search" placeholder="Search office, city, contact, NPI, or who they send to" data-t-placeholder="Search {office}, city, {contact}, NPI, or who they send to">
     <button class="btn ghost" id="btnFilters" type="button">Filters<span id="fN"></span></button>
     <!-- A practice somebody heard about at a lunch has no way into the book
          otherwise: the list came out of a claims workbook, so it holds the
          practices that already bill through our lines and not the ones worth
          knocking on. Hidden unless you can edit practices. -->
-    <button class="btn blue" id="btnAddSite" type="button" hidden>Add a practice</button>
+    <button class="btn blue" id="btnAddSite" type="button" hidden>Add <span data-t="a_office">an office</span></button>
   </div>
   <div class="filterchips" id="filterChips"></div>
 
@@ -64,7 +64,7 @@
       <option value="no">Never visited</option>
     </select>
     <select id="fSpec"></select>
-    <select id="fTherapy"><option value="">Any therapy</option></select>
+    <select id="fTherapy"><option value="" data-t-text="Any {product}">Any product line</option></select>
     <select id="fOpp">
       <option value="">Any opportunity</option>
       <option value="win">Has splitters (winnable)</option>
@@ -80,7 +80,7 @@
     <select id="fSort">
       <option value="score">Sort: priority</option>
       <option value="win">Sort: most winnable</option>
-      <option value="size">Sort: most prescribers we can serve</option>
+      <option value="size" data-t-text="Sort: most {contacts} we can serve">Sort: most contacts we can serve</option>
       <option value="stale">Sort: longest since visit</option>
       <option value="name">Sort: name</option>
     </select>

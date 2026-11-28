@@ -44,8 +44,8 @@ is('"wrong" still counts as answered',
   st.isQualified({ ...QUAL, qual_sends_to: 'wrong' }), true);
 is('nothing answered', st.isQualified({}), false);
 is('what is missing, in form order', st.missingQuestions({ qual_sends_to: 'right' }),
-  ['whether they infuse in-house', 'how far out their chairs are booked',
-    'which insurers force them out']);
+  ['whether they do it in-house', 'how far out they are booked',
+    'what forces them to send it out']);
 
 console.log('\n=== the stage the evidence earns ===');
 is('nothing at all', st.earnedStage({}), st.UNKNOWN);
@@ -104,8 +104,8 @@ is('and tells the rep what would have',
 is('at Contact named, the unanswered questions are named',
   d({ met_who: 'coordinator', met_name: 'Donna' },
     { stage: st.CONTACT_NAMED, qual_sends_to: 'right' }).line,
-  'Stays at Contact named. Answering whether they infuse in-house, how far out their '
-  + 'chairs are booked and which insurers force them out moves them to Qualified.');
+  'Stays at Contact named. Answering whether they do it in-house, how far out they '
+  + 'are booked and what forces them to send it out moves them to Qualified.');
 
 is('a lunch that happened moves a qualified practice',
   d({ met_who: 'coordinator', met_name: 'Donna', visit_type: 'lunch' },
@@ -200,15 +200,15 @@ console.log('\n=== the goal, which the rep reads twice ===');
 is('unknown', st.goal(site()), 'Get a name and a role for whoever handles referrals.');
 is('named, nothing asked yet',
   st.goal(site({ stage: st.CONTACT_NAMED })),
-  'Ask whether they infuse in-house, how far out their chairs are booked, who they '
-  + 'send to now and which insurers force them out.');
+  'Ask whether they do it in-house, how far out they are booked, who they '
+  + 'send to now and what forces them to send it out.');
 is('qualified, with a named coordinator and a lunch on the books',
   st.goal(site({ stage: st.QUALIFIED, referral_contact: 'Donna Reyes' }),
     { kind: 'lunch', on: '2026-12-09' }),
   'Hold a lunch or meeting with Donna Reyes. Lunch booked for Dec 9.');
 is('qualified with nobody named falls back to the role',
   st.goal(site({ stage: st.QUALIFIED })),
-  'Hold a lunch or meeting with the referral coordinator.');
+  'Hold a lunch or meeting with the decision-maker.');
 is('engaged', st.goal(site({ stage: st.ENGAGED })), 'Ask for the first referral.');
 is('on hold says so, with the reason',
   st.goal(site({ stage: st.ENGAGED, stage_hold: 'not_a_fit',

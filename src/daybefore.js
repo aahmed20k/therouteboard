@@ -13,6 +13,7 @@
 // arrives on days with no bookings is a reminder people stop reading.
 
 const db = require('./db');
+const tzone = require('./zone');
 const appts = require('./appointments');
 const { todayIn } = require('./clock');
 
@@ -24,7 +25,7 @@ const CHECK_MS = 30 * 60 * 1000; // twice an hour, so the window is never missed
 let timer = null;
 
 function businessHour(tz) {
-  const zone = tz || process.env.BUSINESS_TZ || 'America/New_York';
+  const zone = tz || tzone.get();
   return Number(new Intl.DateTimeFormat('en-GB', {
     timeZone: zone, hour: '2-digit', hour12: false,
   }).format(new Date()));

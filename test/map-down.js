@@ -110,8 +110,8 @@ const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
     await page.locator('#mapDown').count() === 0
       || await page.locator('#mapDown').isHidden());
   const warn = flat(await page.locator('#mapWarn').textContent().catch(() => ''));
-  yes("it says the pharmacy's position is the thing missing",
-    /pharmacy's position isn't set/i.test(warn), warn.slice(0, 90));
+  yes("it says the home base's position is the thing missing",
+    /home base's position isn't set/i.test(warn), warn.slice(0, 90));
   yes('and that the distances are wrong because of it',
     /distances are wrong/i.test(warn));
   yes('a manager is told where to fix it', /Data/.test(warn));

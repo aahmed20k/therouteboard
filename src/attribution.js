@@ -49,6 +49,8 @@
 // does. The exception is about who is on the payroll, not about this code.
 
 const db = require('./db');
+const { words: W } = require('./terms');
+const tzone = require('./zone');
 
 // pg hands back a DATE column as a JS Date, and String(aDate) is
 // "Wed Nov 04 2026 …" — so slicing ten characters off it gives "Wed Nov 04",
@@ -96,7 +98,7 @@ async function lastTouch(siteId, date, client) {
   // against a received_date typed in Ohio made every evening's work land a
   // day late. The error only appears after 7pm local, which is exactly how it
   // survived being written: it is correct all morning.
-  const zone = process.env.BUSINESS_TZ || 'America/New_York';
+  const zone = tzone.get();
   const { rows } = await q(
     `WITH window_start AS (SELECT $2::date - $3::int AS d)
      SELECT 'visit' AS kind, v.id AS visit_id, NULL::int AS call_id,
@@ -172,7 +174,7 @@ async function attach(referralId, siteId, date, client) {
     );
     return t;
   } catch (e) {
-    console.error(`referral ${referralId} not attributed: ${e.message}`);
+    console.error(`${W().referral} ${referralId} not attributed: ${e.message}`);
     return null;
   }
 }
@@ -197,11 +199,11 @@ async function backfill(limit = 500) {
       if (t) found += 1;
     }
     if (todo.length) {
-      console.log(`referrals: looked back at ${todo.length}, found a visit or call before ${found}`);
+      console.log(`${W().referrals}: looked back at ${todo.length}, found a visit or call before ${found}`);
     }
     return { checked: todo.length, found };
   } catch (e) {
-    console.error(`referral backfill failed: ${e.message}`);
+    console.error(`${W().referral} backfill failed: ${e.message}`);
     return { checked: 0, found: 0 };
   }
 }

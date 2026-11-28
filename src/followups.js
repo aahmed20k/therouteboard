@@ -31,6 +31,7 @@
 // therapy line, never a person.
 
 const db = require('./db');
+const { words: W } = require('./terms');
 const { todayIn } = require('./clock');
 const stuck = require('./stuck');
 const appointments = require('./appointments');
@@ -47,7 +48,7 @@ const KINDS = {
   callback:    { role: 'caller', rank: 1, label: 'Call back' },
   appointment: { role: 'rep',    rank: 2, label: 'Booked visit' },
   revisit:     { role: 'rep',    rank: 3, label: 'Revisit due' },
-  referral:    { role: 'intake', rank: 4, label: 'Referral' },
+  referral:    { role: 'intake', rank: 4, get label() { return `${W().Referral}`; } },
   // A manager's job, not a caller's: fixing an address needs sites:write.
   address:     { role: 'manager', rank: 5, label: 'Address to fix' },
   email:       { role: 'rep',    rank: 6, label: 'Introduction' },

@@ -10,6 +10,7 @@
 // committing.
 
 const ExcelJS = require('exceljs');
+const { words: W } = require('./terms');
 const fs = require('fs');
 const path = require('path');
 const {
@@ -17,6 +18,7 @@ const {
   therapyApplies,
 } = require('./normalize');
 const { assignZones } = require('./zones');
+const lines = require('./lines');
 
 const ZIP_CENTROIDS = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'data', 'zip-centroids.json'), 'utf8')
@@ -25,8 +27,10 @@ const ZIP_CENTROIDS = JSON.parse(
 // Candidate header names, in priority order. Matching is case- and
 // punctuation-insensitive.
 const FIELD_ALIASES = {
-  npi: ['npi', 'rndrngnpi', 'renderingnpi', 'providernpi', 'individualnpi', 'npinumber'],
-  name: ['name', 'providername', 'prescribername', 'physicianname', 'fullname', 'lastnamefirstname'],
+  npi: ['npi', 'rndrngnpi', 'renderingnpi', 'providernpi', 'individualnpi', 'npinumber',
+    'id', 'contactid', 'customerid', 'externalid'],
+  name: ['name', 'providername', 'prescribername', 'physicianname', 'fullname', 'lastnamefirstname',
+    'contactname', 'contact'],
   address: ['address', 'address1', 'streetaddress', 'street', 'practiceaddress', 'addressline1', 'location'],
   city: ['city', 'citytown', 'practicecity'],
   state: ['state', 'st', 'practicestate'],
@@ -36,13 +40,15 @@ const FIELD_ALIASES = {
   subspecialty: ['subspeciality', 'subspecialty', 'secondaryspecialty'],
   credential: ['cred', 'credential', 'credentials', 'degree', 'title'],
   account: ['account', 'accountname', 'practicename', 'groupname', 'organization', 'group',
+    'office', 'company', 'customer', 'store', 'locationname',
     'primaryofficelocation', 'officelocation', 'officename', 'medicalgroup',
     // Some exports name the group practice at length, and it is the best thing
     // in the file to call a place that has no account name of its own.
     'medicareffsmedicalgrouphighestpercentageofclaims', 'medicareffsmedicalgroup'],
   facility: ['facilityname', 'facility', 'billingorg', 'billingorganization', 'legalname'],
   sendsTo: ['organizationname', 'highestaffiliatedorganizationorganizationname',
-    'organizationsent', 'orgsent', 'sendsto', 'currentsupplier', 'currentprovider',
+    'organizationsent', 'orgsent', 'sendsto', 'currentsupplier', 'currentprovider', 'usesnow',
+    'competitor', 'currentvendor',
     'referredto', 'highestaffiliatedorganization', 'affiliatedorganization'],
   sendShare: ['percentagesent', 'percentsent', 'share', 'pctsent', 'sendshare',
     // A common vendor layout: "% of Orders", beside Highest Affiliated Organization
@@ -56,7 +62,8 @@ const FIELD_ALIASES = {
   // One common export names these inside a group heading: "Claim Counts"
   // above "Total - All", "Patient Counts" above "Total - All Payers". The
   // bare names are what the header row actually says.
-  claims: ['totalall', 'claimcountstotalall', 'claimcountall', 'claimcounttotal',
+  claims: ['totalall', 'claimcountstotalall', 'claimcountall', 'claimcounttotal', 'volume',
+    'potential', 'annualvolume',
     'claims', 'claimcount', 'claims2025', 'totalclaims', 'numberofclaims',
     'orders', 'prescriptions', 'rxcount',
     'claimcountmedicareffs', 'claimcountmedicare'],
@@ -68,7 +75,7 @@ const FIELD_ALIASES = {
   // an explicit therapy column, when one sheet mixes lines
   // Some exports call a therapy line a Code Set, and names it per row, which is
   // what lets one export per line import straight into the right line here.
-  therapy: ['codeset', 'codesetname', 'codeset(s)', 'codesets',
+  therapy: ['codeset', 'codesetname', 'codeset(s)', 'codesets', 'productline', 'productlines',
     'therapy', 'therapyline', 'serviceline', 'service', 'product', 'drugclass',
     'therapytype'],
 };
@@ -79,47 +86,24 @@ const FIELD_ALIASES = {
 // import from the row count alone — which is exactly how a whole therapy book
 // came in with no claim counts and nobody noticed for weeks.
 const FIELDS_WATCHED = {
-  claims:       'volume behind each prescriber — the opportunity score is zero without it',
+  get claims() { return `volume behind each ${W().contact} — the opportunity score is zero without it`; },
   patients:     'patient counts, used where claim counts are missing',
-  sendsTo:      'who currently gets the referral — decides whether a site is winnable',
+  get sendsTo() { return `who currently gets the ${W().referral} — decides whether a site is winnable`; },
   sendShare:    'how much of their business goes there — decides how soft it is',
-  account:      'the practice name; without it a site is named after a prescriber',
+  get account() { return `the ${W().office} name; without it a site is named after ${W().a_contact}`; },
   zip:          'places the site on the map and into a zone',
   phone:        'whether the caller has a number to ring',
-  specialty:    'which therapy lines a prescriber is plausibly on',
+  get specialty() { return `which ${W().products} ${W().a_contact} is plausibly on`; },
   subspecialty: 'sharpens the specialty match',
   therapy:      'which line each row belongs to',
   city:         'shown on every screen that lists the site',
 };
 
-// Which therapy line a sheet (or a therapy column value) refers to. Matched on
-// the slug, longest pattern first, so "antiinflammatory" never matches "inf".
-const THERAPY_PATTERNS = [
-  // Anti-infective is the antibiotic line, and it has to be tested before the
-  // anti-inflammatory patterns: both begin "antiinf", and a common code
-  // set is called "Anti-Infectives". Getting this wrong files a year of
-  // antibiotic prescribers under immunoglobulin.
-  ['antiinfective', 'abx'], ['antiinfectives', 'abx'], ['antiinfect', 'abx'],
-  ['antimicrobial', 'abx'], ['antifungal', 'abx'],
-  ['antiinflammatory', 'antiinf'], ['antiinflam', 'antiinf'], ['inflammatory', 'antiinf'],
-  ['immunoglobulin', 'ig'], ['ivig', 'ig'], ['scig', 'ig'], ['immuneglobulin', 'ig'],
-  ['parenteralnutrition', 'tpn'], ['nutrition', 'tpn'], ['tpn', 'tpn'], ['enteral', 'tpn'],
-  ['antibiotics', 'abx'], ['antibiotic', 'abx'], ['opat', 'abx'], ['abx', 'abx'],
-  ['infectiousdisease', 'abx'],
-  ['pulmonology', 'pulm'], ['pulmonary', 'pulm'], ['pulm', 'pulm'],
-  ['asthma', 'asthma'], ['allergy', 'asthma'],
-  ['alphaone', 'alpha1'], ['alpha1', 'alpha1'], ['alpha', 'alpha1'],
-  ['neurology', 'neuro'], ['neuro', 'neuro'],
-  ['ig', 'ig'],
-];
-
+// Which product line a sheet name or a "Code Set" cell names. The patterns
+// come from the account's product lines — each line's aliases, its name and
+// its code — so a new line imports without a code change. See src/lines.js.
 function therapyFromText(text) {
-  const s = slug(text);
-  if (!s) return null;
-  for (const [pattern, code] of THERAPY_PATTERNS) {
-    if (s.includes(pattern)) return code;
-  }
-  return null;
+  return lines.fromText(text);
 }
 
 const slug = (s) => String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -326,7 +310,45 @@ async function readWorkbook(filePath) {
  * Parse a spreadsheet into site + provider records. No database access, so
  * the same function serves the dry-run preview and the committed import.
  */
-async function parseWorkbook(filePath, originalName = '') {
+/**
+ * Apply the columns a person chose on the import screen over the ones guessed
+ * from the headers. `chosen` is { field: header }; a header of '' means "this
+ * file has no such column", which also stops a guess from being used.
+ */
+function applyChosen(auto, headers, chosen) {
+  if (!chosen || typeof chosen !== 'object') return auto;
+  const out = { ...auto };
+  const have = new Set(headers);
+  for (const [field, header] of Object.entries(chosen)) {
+    if (!Object.prototype.hasOwnProperty.call(FIELD_ALIASES, field)) continue;
+    if (header === '' || header === null) { delete out[field]; continue; }
+    if (have.has(header)) out[field] = header;
+  }
+  // One column feeding two fields is always a mistake on the screen.
+  return out;
+}
+
+// The fields a row cannot do without. The ID is not one of them: a list with
+// no ID column gets one made from the name and the address.
+const REQUIRED = ['name', 'address'];
+
+/** An ID as the file wrote it: digits kept as digits, anything else tidied. */
+function idOf(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  if (/^[\d\s().-]+$/.test(s)) return digits(s);
+  return s.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 40);
+}
+
+/** A stable ID for a row with none: the same name at the same address. */
+function madeId(name, addrKey) {
+  const h = require('crypto').createHash('sha1')
+    .update(`${String(name).toUpperCase()}|${addrKey}`).digest('hex').slice(0, 12);
+  return `X${h.toUpperCase()}`;
+}
+
+async function parseWorkbook(filePath, originalName = '', opts = {}) {
+  const chosen = opts && opts.mapping;
   const wb = await readWorkbook(filePath);
   if (!wb.names.length) throw new Error('The file has no readable sheet.');
   const warnings = [];
@@ -347,8 +369,8 @@ async function parseWorkbook(filePath, originalName = '') {
     if (!rows.length) { rejected.push(`${sheetName}: no data rows`); continue; }
 
     const headers = read.headers;
-    const mapping = mapHeaders(headers);
-    const missing = ['npi', 'name', 'address'].filter((f) => !mapping[f]);
+    const mapping = applyChosen(mapHeaders(headers), headers, chosen);
+    const missing = REQUIRED.filter((f) => !mapping[f]);
     if (missing.length) {
       rejected.push(`${sheetName}: no column for ${missing.join(', ')}`);
       continue;
@@ -374,8 +396,8 @@ async function parseWorkbook(filePath, originalName = '') {
     const first = wb.names[0];
     const read = readSheet(wb.grids[first] || []);
     if (!read.rows.length) throw badFile('The first sheet has no data rows.');
-    const mapping = mapHeaders(read.headers);
-    const missing = ['npi', 'name', 'address'].filter((f) => !mapping[f]);
+    const mapping = applyChosen(mapHeaders(read.headers), read.headers, chosen);
+    const missing = REQUIRED.filter((f) => !mapping[f]);
     if (missing.length) {
       // Name the column to add, not just the field we wanted. Some exports
       // leave Street Address off by default, so this is the error a real
@@ -384,8 +406,7 @@ async function parseWorkbook(filePath, originalName = '') {
       // exported.
       const EXPORT_COLUMN = {
         address: '"Street Address" (some exports leave it off by default — add it '
-               + 'before exporting)',
-        npi: '"NPI"',
+               + 'before exporting, or pick the column on the import screen)',
         name: '"Name"',
       };
       throw badFile(
@@ -404,7 +425,7 @@ async function parseWorkbook(filePath, originalName = '') {
   if (sheets.length > 1 && !therapySheets.length) {
     warnings.push({
       kind: 'no_therapy_sheets',
-      detail: `${sheets.length} sheets read, none named after a therapy — ` +
+      detail: `${sheets.length} sheets read, none named after ${W().a_product} — ` +
               'relevance will be guessed from each provider\'s specialty',
     });
   }
@@ -421,22 +442,25 @@ async function parseWorkbook(filePath, originalName = '') {
 
   allRows.forEach(({ row, i, sheet }) => {
     const mapping = sheet.mapping;
-    const npi = digits(pick(row, mapping, 'npi'));
     const rawAddr = pick(row, mapping, 'address');
     const name = cleanText(pick(row, mapping, 'name'));
     const addrKey = normalizeAddress(rawAddr);
+    const hasIdColumn = !!mapping.npi;
+    const npi = hasIdColumn ? idOf(pick(row, mapping, 'npi'))
+      : (name && addrKey ? madeId(name, addrKey) : '');
 
     if (!npi || !name || !addrKey) {
       skipped++;
       if (warnings.filter((w) => w.kind === 'skipped_row').length < 10) {
         warnings.push({
           kind: 'skipped_row',
-          detail: `row ${i + 2}: missing ${!npi ? 'NPI' : !name ? 'name' : 'address'}`,
+          detail: `row ${i + 2}: missing ${!npi ? 'ID' : !name ? 'name' : 'address'}`,
         });
       }
       return;
     }
-    if (npi.length !== 10) {
+    // A ten-digit check only means something for an NPI column.
+    if (hasIdColumn && /npi/i.test(mapping.npi) && /^\d+$/.test(npi) && npi.length !== 10) {
       warnings.push({ kind: 'odd_npi', detail: `row ${i + 2}: NPI "${npi}" is not 10 digits` });
     }
     const therapyRaw = cleanText(pick(row, mapping, 'therapy'));
@@ -445,8 +469,8 @@ async function parseWorkbook(filePath, originalName = '') {
       unknownLines.add(therapyRaw);
       warnings.push({
         kind: 'unknown_therapy',
-        detail: `"${therapyRaw}" is not a therapy line this app knows, so those rows `
-          + 'carry no line. Add it under Manage → Data → Therapy lines, or tell me '
+        detail: `"${therapyRaw}" is not ${W().a_product} this app knows, so those rows `
+          + `carry no line. Add it under Manage → Data → ${W().Products}, or tell me `
           + 'which of the existing lines it is.',
       });
     }
@@ -781,7 +805,7 @@ function buildAudit(sheets, allRows, sites, warnings) {
   if (!fields.claims.mapped && !fields.patients.mapped) {
     warnings.push({
       kind: 'no_volume_column',
-      detail: 'No claim or patient counts in this file. Every prescriber will '
+      detail: `No claim or patient counts in this file. Every ${W().contact} will `
             + 'import with no volume, which leaves the opportunity score at zero '
             + 'for all of them — the list will rank on tier and staleness only. '
             + 'Add a claim or volume column to the export and import again.',
@@ -791,14 +815,14 @@ function buildAudit(sheets, allRows, sites, warnings) {
       kind: 'empty_volume_column',
       detail: `A volume column was found (${fields.claims.column || fields.patients.column}) `
             + 'but not one row has a number in it. The opportunity score will be '
-            + 'zero for every prescriber in this file.',
+            + `zero for every ${W().contact} in this file.`,
     });
   }
 
   if (!fields.sendsTo.mapped) {
     warnings.push({
       kind: 'no_destination_column',
-      detail: 'No column saying who currently gets the referral. Nothing in this '
+      detail: `No column saying who currently gets the ${W().referral}. Nothing in this `
             + 'file can be judged winnable or not — add a column naming where '
             + 'each one currently goes.',
     });
@@ -809,16 +833,16 @@ function buildAudit(sheets, allRows, sites, warnings) {
     warnings.push({
       kind: 'sparse_destination_column',
       detail: `Only ${fields.sendsTo.filled} of ${totalRows} rows name who currently `
-            + `gets the referral (${fields.sendsTo.pct}%). The rest import as `
-            + '"unknown", which scores lower than a practice we know is winnable.',
+            + `gets the ${W().referral} (${fields.sendsTo.pct}%). The rest import as `
+            + `"unknown", which scores lower than ${W().a_office} we know is winnable.`,
     });
   }
 
   if (!fields.account.mapped) {
     warnings.push({
       kind: 'no_practice_name_column',
-      detail: 'No practice or group name column, so every site is named after one '
-            + 'of its prescribers. The rep will see a doctor\'s name where the '
+      detail: `No ${W().office} or group name column, so every site is named after one `
+            + `of its ${W().contacts}. The rep will see a doctor's name where the `
             + 'name of the building should be.',
     });
   }
@@ -857,6 +881,6 @@ function nearIdentical(a, b) {
 }
 
 module.exports = {
-  parseWorkbook, mapHeaders, FIELD_ALIASES, FIELDS_WATCHED, ZIP_CENTROIDS,
+  parseWorkbook, mapHeaders, applyChosen, readWorkbook, readSheet, FIELD_ALIASES, FIELDS_WATCHED, ZIP_CENTROIDS,
   nearIdentical, buildAudit,
 };

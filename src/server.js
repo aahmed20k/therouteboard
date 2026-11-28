@@ -30,6 +30,8 @@ const chatRoutes = require('./routes/chat');
 const reset = require('./routes/reset');
 const stageRoutes = require('./routes/stageroutes');
 const lineRoutes = require('./routes/lineroutes');
+const accountRoutes = require('./routes/account');
+const account = require('./account');
 const assets = require('./assets');
 
 const app = express();
@@ -303,6 +305,9 @@ app.get('/healthz', async (req, res) => {
 // nothing else claims it, but putting it ahead of the rest means no later
 // wildcard route can ever shadow it.
 app.use('/api', diag);
+// The account's words and settings, ahead of the rest: /api/account.js is
+// loaded by every page, signed in or not.
+app.use('/api', accountRoutes);
 
 // schedule first: manager.js has a generic /export/:what that would otherwise
 // swallow /export/schedule.csv
@@ -465,6 +470,9 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module) {
+  // The account's words, zone, lines and competitors, before the first
+  // request. A database that is not there yet leaves the defaults standing.
+  account.load().catch((e) => console.error('account settings not loaded:', e.message));
   app.listen(PORT, () => {
     console.log(`Route Board listening on http://localhost:${PORT}`);
     // create the first account if the database has none and the env says to

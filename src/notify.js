@@ -23,6 +23,7 @@
 // bad minute — none of those may cost anyone their notice. See src/push.js.
 
 const db = require('./db');
+const { words: W } = require('./terms');
 // Named webpush, not push: push() below is this module's own
 // "write a notice" function and the two must not collide.
 const webpush = require('./push');
@@ -228,7 +229,7 @@ function callsAssigned({ userId, actorId, count, due, note }) {
     user_id: userId,
     actor_id: actorId,
     kind: 'calls',
-    title: `${count} practice${count === 1 ? '' : 's'} to call`,
+    title: `${count} ${W().office}${count === 1 ? '' : 's'} to call`,
     body: [due ? `By ${due}.` : null, note].filter(Boolean).join(' ') || 'Added to your queue.',
     link: '/calls',
   });
@@ -254,7 +255,7 @@ function referralMoved({ userId, actorId, status, siteName, therapy }) {
     kind: 'referral',
     title: good
       ? `${siteName} referred — patient on service`
-      : `A referral from ${siteName} was declined`,
+      : `${W().A_referral} from ${siteName} was declined`,
     body: good
       ? [therapy ? `${therapy}.` : null, 'You were there before it came in.']
         .filter(Boolean).join(' ')
@@ -279,7 +280,7 @@ function newPracticeFromReferral({ managerIds, actorId, siteId, name, city }) {
     user_id: id,
     actor_id: actorId,
     kind: 'new_site',
-    title: `New practice from a referral: ${name}`,
+    title: `New ${W().office} from ${W().a_referral}: ${name}`,
     body: [city || null, 'It referred before we had it in the book — nobody has called it yet.']
       .filter(Boolean).join(' · '),
     link: `/sites?q=${encodeURIComponent(name)}`,
@@ -432,7 +433,7 @@ function practiceDeclined({ userIds, actorId, name, dates, why }) {
     kind: 'declined',
     title: `${name} came off ${(dates || []).length === 1 ? 'a route' : 'the routes'}`,
     body: [why, when ? `Was planned for ${when}.` : null,
-      'A manager can put it back from the practice page.'].filter(Boolean).join(' '),
+      `A manager can put it back from the ${W().office} page.`].filter(Boolean).join(' '),
     link: `/sites?q=${encodeURIComponent(name)}`,
   })));
 }
@@ -490,8 +491,8 @@ function stuckGrew({ managerIds, actorId, total, added }) {
     actor_id: actorId,
     kind: 'stuck',
     title: `${added} more thing${added === 1 ? '' : 's'} have stopped moving`,
-    body: `${total} in all on the Stuck list — referrals waiting on something, `
-      + 'practices nobody can reach, visits never written up.',
+    body: `${total} in all on the Stuck list — ${W().referrals} waiting on something, `
+      + `${W().offices} nobody can reach, visits never written up.`,
     link: '/dashboard?view=stuck',
   })));
 }
@@ -512,7 +513,7 @@ function referralExpected({ userIds, actorId, repName, siteId, siteName }) {
     user_id: id,
     actor_id: actorId,
     kind: 'referral_expected',
-    title: `${repName || 'A rep'} expects a referral from ${siteName}`,
+    title: `${repName || 'A rep'} expects ${W().a_referral} from ${siteName}`,
     body: 'They said on the visit that they have a patient for us. '
       + 'Worth watching for it, and chasing if it does not arrive.',
     link: `/review?view=referrals&site=${siteId}`,

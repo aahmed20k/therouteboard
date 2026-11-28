@@ -116,7 +116,7 @@ const headSite = (p) => p.getAttribute('#dialer', 'data-site');
   // nobody could be told "it's on your queue" and have it mean anything.
   eqq('their tabs are queue, sites, email and help, in that order',
     (await page.locator('nav.tabbar a').allTextContents()).join(','),
-    'Queue,Sites,Email,Help');
+    'Queue,Offices,Email,Help');
   // Messages is not a tab. It is an icon beside the bell, on every page,
   // because somebody waiting on an answer is not a place in the week.
   eqq('and messages is an icon in the header, not a tab',
@@ -356,7 +356,7 @@ const headSite = (p) => p.getAttribute('#dialer', 'data-site');
       return { line: s.intel_line, age: s.intel_age_days };
     }, Number(SITE));
     eqq('a rep gets the call as one readable line', line.line,
-      'Ask for Dana Ruiz, referral coordinator · Appointment only · Tue/Thu 9-11a · Prescriber in Tue, Thu');
+      'Ask for Dana Ruiz, referral coordinator · Appointment only · Tue/Thu 9-11a · Contact in Tue, Thu');
     eqq('with the day it was confirmed', line.age, 0);
 
     const repId = psql("select id from users where role = 'rep' order by id limit 1");

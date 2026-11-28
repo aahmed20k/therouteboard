@@ -20,8 +20,8 @@ function mixSummary(s) {
   if (parts.length) return parts.join(' · ');
   // No line we serve. Say how big the practice is, not "0 IG of 0".
   return s.n_providers
-    ? `${s.n_providers} prescriber${s.n_providers === 1 ? '' : 's'}, none on our lines`
-    : 'no prescribers on file';
+    ? `${s.n_providers} ${T.contact}${s.n_providers === 1 ? '' : 's'}, none on our lines`
+    : `no ${T.contacts} on file`;
 }
 
 function filterParams() {
@@ -86,11 +86,11 @@ const SERVER_MAX = 500;
 // The address is the one field that matters beyond the name: it is what tells
 // two practices apart, and the server refuses without it.
 function addSiteSheet() {
-  openSheet(`<div class="eyebrow">New practice</div>
-    <h3>Add a practice</h3>
-    <p class="sub">For a practice that is not in the workbook — somebody you heard
+  openSheet(`<div class="eyebrow">New ${T.office}</div>
+    <h3>Add ${T.a_office}</h3>
+    <p class="sub">For ${T.a_office} that is not in the workbook — somebody you heard
       about, or one that opened since the last import.</p>
-    <label class="f"><span class="eyebrow">Practice name</span>
+    <label class="f"><span class="eyebrow">${T.Office} name</span>
       <input id="nsName" maxlength="120" placeholder="Sample City Rheumatology"></label>
     <label class="f"><span class="eyebrow">Street and suite</span>
       <input id="nsAddr" maxlength="160" placeholder="4750 E Galbraith Rd Suite 102"></label>
@@ -105,7 +105,7 @@ function addSiteSheet() {
     <label class="f"><span class="eyebrow">Phone (optional)</span>
       <input id="nsPhone" maxlength="40" placeholder="(513) 555-0123"></label>
     <p class="footnote">The address gets looked up so a route can reach it. If it is
-      already on the list this opens that practice instead of adding a second one.</p>
+      already on the list this opens that ${T.office} instead of adding a second one.</p>
     <div class="sheet-actions">
       <button class="btn ghost" id="nsCancel">Cancel</button>
       <button class="btn blue" id="nsSave">Add it</button>
@@ -116,7 +116,7 @@ function addSiteSheet() {
 
   document.getElementById('nsSave').onclick = async (e) => {
     const v = (id) => (document.getElementById(id).value || '').trim();
-    if (!v('nsName')) { toast('Give the practice a name.'); return; }
+    if (!v('nsName')) { toast(`Give the ${T.office} a name.`); return; }
     if (!v('nsAddr')) { toast('Give it a street address — it is what tells two apart.'); return; }
     e.target.disabled = true;
     try {
@@ -159,8 +159,8 @@ async function reload(reset, { keep = false } = {}) {
   const byLine = (t.by_therapy || []).map((x) => `${x.providers} ${x.label}`).join(' · ');
   setText(document.getElementById('sub'), [
     `${r.count} of ${r.total} sites`,
-    byLine || 'no prescribers on the lines you serve',
-    `${t.providers} prescribers in all`,
+    byLine || `no ${T.contacts} on the lines you serve`,
+    `${t.providers} ${T.contacts} in all`,
     `${t.with_splitters} with splitters`,
     `${t.due} due a visit`,
   ].join(' · '));
@@ -174,13 +174,13 @@ async function reload(reset, { keep = false } = {}) {
 // applied that no control on this screen shows, which without a line saying
 // so reads as a list that has lost most of its practices.
 const STAGE_WORDS = ['Unknown', 'Contact named', 'Qualified',
-  'Engaged', 'First referral', 'Repeat referrer'];
+  'Engaged', `First ${T.referral}`, 'Repeat referrer'];
 
 function showStageNote() {
   const existing = document.getElementById('stageNote');
   if (!STAGE_FILTER) { if (existing) existing.remove(); return; }
   const what = STAGE_FILTER === 'held'
-    ? 'parked practices' : `practices at ${STAGE_WORDS[Number(STAGE_FILTER)] || STAGE_FILTER}`;
+    ? `parked ${T.offices}` : `${T.offices} at ${STAGE_WORDS[Number(STAGE_FILTER)] || STAGE_FILTER}`;
   const html = `Showing ${esc(what)} only. <button class="link" id="stageClear">Show all</button>`;
   if (existing) { setHTML(existing, html); } else {
     const sub = document.getElementById('sub');
@@ -418,7 +418,7 @@ function fillCities(list) {
     cl.map((c) => `<option value="${c.id}">${c.code ? `${esc(c.code)} · ` : ''}${
   esc(c.label)} (${c.n_sites})</option>`).join(''));
   THERAPIES = therapies;
-  setHTML(document.getElementById('fTherapy'), '<option value="">Any therapy</option>' +
+  setHTML(document.getElementById('fTherapy'), `<option value="">Any ${T.product}</option>` +
     THERAPIES.filter((t) => t.providers > 0)
       .map((t) => `<option value="${esc(t.code)}">${esc(t.name)} (${t.sites})</option>`).join(''));
   ['q', ...FILTER_IDS].forEach((id) =>

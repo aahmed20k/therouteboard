@@ -15,6 +15,7 @@
 // own claim count, and a wrong one quietly reorders the whole site list.
 
 const express = require('express');
+const { words: W } = require('../terms');
 const db = require('./../db');
 const { requireAuth, requirePermission } = require('../auth');
 const { guardIds } = require('../params');
@@ -52,7 +53,7 @@ const text = (v, max) => {
 router.get('/providers/:id/lines', requireAuth, wrap(async (req, res) => {
   const id = Number(req.params.id);
   const who = await db.one('SELECT id, name, site_id FROM providers WHERE id = $1', [id]);
-  if (!who) return res.status(404).json({ error: 'No such prescriber.' });
+  if (!who) return res.status(404).json({ error: `No such ${W().contact}.` });
 
   const lines = await db.many(
     `SELECT t.code, t.name, pt.claims, pt.patients, pt.sends_to_org, pt.send_share,
@@ -107,7 +108,7 @@ router.patch('/providers/:id/lines/:code', requireAuth, requirePermission('lines
         RETURNING sends_to_org, send_share, org_category, note, set_at`,
       [id, t.id, org, pct, org ? classifyOrg(org) : 'unknown', note, req.user.id]);
 
-    if (!out) return res.status(404).json({ error: 'That prescriber is not on this line.' });
+    if (!out) return res.status(404).json({ error: `That ${W().contact} is not on this line.` });
     res.json({ ok: true, code, ...out, set_by_name: req.user.name });
   }));
 
@@ -129,7 +130,7 @@ router.post('/providers/:id/lines', requireAuth, requirePermission('lines:write'
     }
 
     const who = await db.one('SELECT id FROM providers WHERE id = $1', [id]);
-    if (!who) return res.status(404).json({ error: 'No such prescriber.' });
+    if (!who) return res.status(404).json({ error: `No such ${W().contact}.` });
     const t = await db.one('SELECT id, code, name FROM therapies WHERE code = $1 AND active', [code]);
     if (!t) return res.status(404).json({ error: 'No such line.' });
 

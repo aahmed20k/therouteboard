@@ -128,7 +128,7 @@ const eqq = (m, got, want) =>
   // ---- the header --------------------------------------------------------
   yes('it says which stop this is and the hour booked',
     /Stop 1 of 2 · booked 10:30/.test(text), text.slice(0, 60));
-  yes('and that the location checked out', /Verified at the practice/.test(text));
+  yes('and that the location checked out', /Verified at the office/.test(text));
   yes('the clock says when the visit starts counting',
     /Counts as a verified visit after 10 min/.test(text));
 

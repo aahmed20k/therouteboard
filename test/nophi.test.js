@@ -63,8 +63,8 @@ console.log('\n=== and the things that belong here ===');
   clean('Booked for 14 March 2026');
 
   // A prescriber's NPI is ten digits and belongs in a note.
-  clean('NPI 1245319599 is the one on the fax');
-  clean('Two prescribers: 1245319599 and 1932102030');
+  clean('NPI 1245319590 is the one on the fax');
+  clean('Two prescribers: 1245319590 and 1932102030');
 
   // Ordinary notes, which must never be stopped.
   clean('Front desk will not put me through. Mornings only.');

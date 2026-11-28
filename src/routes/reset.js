@@ -20,6 +20,7 @@
 //   POST /api/reset           clear the named groups
 
 const express = require('express');
+const { words: W } = require('../terms');
 const db = require('../db');
 const auth = require('../auth');
 
@@ -54,7 +55,7 @@ const GROUPS = {
   },
   calls: {
     label: 'Calls',
-    detail: 'The call log. What those calls established about each practice is separate, below.',
+    get detail() { return `The call log. What those calls established about each ${W().office} is separate, below.`; },
     count: 'SELECT count(*) AS n FROM calls',
     parts: [['calls', 'DELETE FROM calls']],
   },
@@ -65,10 +66,10 @@ const GROUPS = {
   // app still looks like it knows something. Same for the never-answers flag —
   // its three unanswered calls are gone, so it has nothing left to stand on.
   intel: {
-    label: 'What calls and visits recorded about practices',
-    detail: 'Who to ask for, whether they see reps, best window, prescriber days, '
-      + 'do-not-call flags, confirmed names and practices taken off the call list '
-      + '— all back to unknown. The lead marks are separate, below.',
+    get label() { return `What calls and visits recorded about ${W().offices}`; },
+    get detail() { return `Who to ask for, whether they see reps, best window, ${W().contact} days, `
+      + `do-not-call flags, confirmed names and ${W().offices} taken off the call list `
+      + '— all back to unknown. The lead marks are separate, below.'; },
     count: `SELECT count(*) AS n FROM sites
              WHERE intel_verified_at IS NOT NULL OR referral_contact IS NOT NULL
                 OR best_window IS NOT NULL OR do_not_call OR name_verified
@@ -94,9 +95,9 @@ const GROUPS = {
   // own.
   leads: {
     label: 'Worth-a-visit and warm marks',
-    detail: 'The green and amber edges in the site list, and any practice a rep recorded '
+    get detail() { return `The green and amber edges in the site list, and any ${W().office} a rep recorded `
       + 'as having a patient for us. Green is worth a visit, amber is interest with '
-      + 'nothing to send yet. All of it comes off a call or a visit, never the import.',
+      + 'nothing to send yet. All of it comes off a call or a visit, never the import.'; },
     count: `SELECT count(*) AS n FROM sites
              WHERE lead <> 'none' OR expects_referral_at IS NOT NULL`,
     // expects_referral_at goes with them. It is the same kind of mark, set by
@@ -112,8 +113,8 @@ const GROUPS = {
   // time anybody opens the screen, so nobody is left with nowhere to talk.
   messages: {
     label: 'Messages',
-    detail: 'Every message, every practice thread and every direct one. The room stays, '
-      + 'empty. Nothing here is recoverable.',
+    get detail() { return `Every message, every ${W().office} thread and every direct one. The room stays, `
+      + 'empty. Nothing here is recoverable.'; },
     count: 'SELECT count(*) AS n FROM messages',
     parts: [
       ['messages', 'DELETE FROM messages'],
@@ -128,22 +129,22 @@ const GROUPS = {
     ],
   },
   referrals: {
-    label: 'Referrals',
+    get label() { return `${W().Referrals}`; },
     detail: 'Everything logged on the intake screen.',
     count: 'SELECT count(*) AS n FROM referrals',
     parts: [['referrals', 'DELETE FROM referrals']],
   },
   contacts: {
     label: 'Site contacts',
-    detail: 'People added to practices by reps and callers.',
+    get detail() { return `People added to ${W().offices} by reps and callers.`; },
     count: 'SELECT count(*) AS n FROM site_contacts',
     parts: [['site_contacts', 'DELETE FROM site_contacts']],
   },
   // Last, and on its own, because it is the one that costs you a re-import.
   sites: {
     label: 'The whole provider list',
-    detail: 'Every site, prescriber and zone, and the import history. '
-      + 'You will have to import your spreadsheet again.',
+    get detail() { return `Every site, ${W().contact} and zone, and the import history. `
+      + 'You will have to import your spreadsheet again.'; },
     danger: true,
     count: `SELECT (SELECT count(*) FROM sites) + (SELECT count(*) FROM providers) AS n`,
     parts: [
@@ -186,7 +187,7 @@ router.get('/reset/preview', requireAuth, requirePermission('data:reset'), wrap(
       key, label: g.label, detail: g.detail, danger: !!g.danger, rows: Number(row.n) || 0,
     });
   }
-  res.json({ confirm: CONFIRM, groups: out, kept: ['users', 'settings', 'therapy weights'] });
+  res.json({ confirm: CONFIRM, groups: out, kept: ['users', 'settings', `${W().product} weights`] });
 }));
 
 router.post('/reset', requireAuth, requirePermission('data:reset'), wrap(async (req, res) => {

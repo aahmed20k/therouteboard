@@ -19,6 +19,8 @@
 // replaced. So the patterns are deliberately narrow, and the test file lists
 // the phone numbers, visit dates and NPIs that must sail through.
 
+const { words: W } = require('./terms');
+
 const RULES = [
   {
     name: 'ssn',
@@ -44,8 +46,9 @@ const RULES = [
   },
 ];
 
-const SENTENCE = 'No patient details in Route Board — no names, dates of birth, '
-  + 'member or record numbers. Write about the practice instead.';
+// Built when needed, so it says the account's word for an office.
+const sentence = () => 'No patient details in Route Board — no names, dates of birth, '
+  + `member or record numbers. Write about the ${W().office} instead.`;
 
 /**
  * Look at a piece of free text.
@@ -57,7 +60,7 @@ function check(text) {
   if (!s.trim()) return null;
   for (const r of RULES) {
     if (r.re.test(s)) {
-      return { rule: r.name, says: r.says, message: `${SENTENCE} (${r.says})` };
+      return { rule: r.name, says: r.says, message: `${sentence()} (${r.says})` };
     }
   }
   return null;
@@ -91,4 +94,7 @@ function inObject(obj) {
   return first(Object.values(obj));
 }
 
-module.exports = { RULES, SENTENCE, check, first, inObject };
+module.exports = {
+  RULES, check, first, inObject,
+  get SENTENCE() { return sentence(); },
+};

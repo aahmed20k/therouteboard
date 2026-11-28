@@ -19,7 +19,7 @@ const scoring = require('./scoring');
  */
 async function recompute(siteIds) {
   const started = Date.now();
-  const weights = await db.getSetting('therapy_weights', {});
+  const weights = await db.getWeights();
   const only = Array.isArray(siteIds) && siteIds.length;
 
   // One pass over the join, grouped in memory. The alternative is a query per

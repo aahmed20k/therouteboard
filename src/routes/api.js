@@ -1,4 +1,6 @@
 const express = require('express');
+const { words: W } = require('../terms');
+const zone = require('../zone');
 const multer = require('multer');
 const os = require('os');
 const fs = require('fs');
@@ -177,7 +179,7 @@ const PREF_OPTIONS = {
     { value: '/dashboard', label: 'Dashboard' },
     { value: '/manage', label: 'Manage' },
     { value: '/calls', label: 'Calls' },
-    { value: '/intake', label: 'Referrals' },
+    { value: '/intake', get label() { return `${W().Referrals}`; } },
     { value: '/sites', label: 'Sites' },
     { value: '/route', label: 'My route' },
   ],
@@ -313,10 +315,10 @@ const PAGE_MAX = 500;
 async function findOrCreateSite(fields, { source = 'intake', verified = false } = {}) {
   const name = cleanText(fields.name);
   const addrKey = normalizeAddress(fields.addr);
-  if (!name) return { error: 'Give the practice a name.' };
+  if (!name) return { error: `Give the ${W().office} a name.` };
   if (!addrKey) {
     return {
-      error: 'Give the practice a street address — it is what tells two practices apart.',
+      error: `Give the ${W().office} a street address — it is what tells two ${W().offices} apart.`,
     };
   }
 
@@ -580,7 +582,7 @@ router.get('/sites/stale', requireAuth, requirePermission('sites:write'), wrap(a
 router.post('/sites/deactivate', requireAuth, requirePermission('sites:write'), wrap(async (req, res) => {
   const ids = Array.isArray((req.body || {}).site_ids)
     ? req.body.site_ids.map(Number).filter(Number.isInteger) : [];
-  if (!ids.length) return res.status(400).json({ error: 'Pick at least one practice.' });
+  if (!ids.length) return res.status(400).json({ error: `Pick at least one ${W().office}.` });
   const on = (req.body || {}).active === true;
   const { rowCount } = await db.query(
     'UPDATE sites SET active = $2, updated_at = now() WHERE id = ANY($1::int[])', [ids, on]
@@ -843,7 +845,7 @@ router.post('/sites/:id/address-flag', requireAuth, requirePermission('visits:wr
   wrap(async (req, res) => {
     const siteId = Number(req.params.id);
     const site = await db.one('SELECT id, name, city FROM sites WHERE id = $1', [siteId]);
-    if (!site) return res.status(404).json({ error: 'No such practice.' });
+    if (!site) return res.status(404).json({ error: `No such ${W().office}.` });
 
     const b = req.body || {};
     const KINDS = ['not_here', 'wrong_suite', 'closed', 'someone_else', 'other'];
@@ -1058,7 +1060,7 @@ router.patch('/providers/:id', requireAuth, requirePermission('sites:write'),
               active, deactivated_by_hand, added_by_hand, edited_fields
          FROM providers WHERE id = $1`, [id]
     );
-    if (!prior) return res.status(404).json({ error: 'No such prescriber.' });
+    if (!prior) return res.status(404).json({ error: `No such ${W().contact}.` });
 
     let asked = {};
     try {
@@ -1128,14 +1130,14 @@ router.post('/providers/:id/move', requireAuth, requirePermission('sites:write')
   wrap(async (req, res) => {
     const id = Number(req.params.id);
     const to = Number((req.body || {}).site_id);
-    if (!Number.isInteger(to)) return res.status(400).json({ error: 'Pick a practice to move them to.' });
+    if (!Number.isInteger(to)) return res.status(400).json({ error: `Pick ${W().a_office} to move them to.` });
 
     const prior = await db.one('SELECT id, site_id, name FROM providers WHERE id = $1', [id]);
-    if (!prior) return res.status(404).json({ error: 'No such prescriber.' });
+    if (!prior) return res.status(404).json({ error: `No such ${W().contact}.` });
     if (prior.site_id === to) return res.status(400).json({ error: 'They are already there.' });
 
     const dest = await db.one('SELECT id, name FROM sites WHERE id = $1', [to]);
-    if (!dest) return res.status(404).json({ error: 'No such practice.' });
+    if (!dest) return res.status(404).json({ error: `No such ${W().office}.` });
     const from = await db.one('SELECT id, name FROM sites WHERE id = $1', [prior.site_id]);
 
     await db.tx(async (client) => {
@@ -1169,12 +1171,12 @@ router.post('/sites/:id/providers', requireAuth, requirePermission('sites:write'
   wrap(async (req, res) => {
     const siteId = Number(req.params.id);
     const site = await db.one('SELECT id FROM sites WHERE id = $1', [siteId]);
-    if (!site) return res.status(404).json({ error: 'No such practice.' });
+    if (!site) return res.status(404).json({ error: `No such ${W().office}.` });
 
     let fields;
     try {
       fields = dataedit.readFields(dataedit.PROVIDER_FIELDS, req.body);
-      if (!fields.name) throw dataedit.bad('A prescriber needs a name.');
+      if (!fields.name) throw dataedit.bad(`${W().A_contact} needs a name.`);
     } catch (e) {
       if (!(e instanceof dataedit.BadInput)) throw e;
       return res.status(400).json(e.no_patient_details
@@ -1907,7 +1909,7 @@ router.post('/plan', requireAuth, wrap(async (req, res) => {
       const first = takenElsewhere[0];
       return res.status(400).json({
         error: `Everything ${zone ? `in ${zone}` : 'available'} is already on a route — `
-          + `${takenElsewhere.length} practice${takenElsewhere.length === 1 ? '' : 's'}, `
+          + `${takenElsewhere.length} ${W().office}${takenElsewhere.length === 1 ? '' : 's'}, `
           + `starting with ${first.name} on ${first.date}`
           + `${first.rep ? ` (${first.rep})` : ''}. Pick another zone or another day.`,
         already_planned: takenElsewhere.slice(0, 20),
@@ -1920,14 +1922,14 @@ router.post('/plan', requireAuth, wrap(async (req, res) => {
     // zones are still rows, with every practice long since reassigned.
     if (zone && !built.inAreaCount) {
       return res.status(400).json({
-        error: `There are no active practices in ${zone}. `
+        error: `There are no active ${W().offices} in ${zone}. `
           + 'It may be an old zone that has since been split up — pick another one.',
         zone_empty: true,
       });
     }
     return res.status(400).json({
       error: zone
-        ? 'Nothing in that zone can be visited on this date. Practices that only see reps by appointment, or whose prescriber is in on other days, are held back — check the Calling tab.'
+        ? `Nothing in that zone can be visited on this date. ${W().Offices} that only see reps by appointment, or whose ${W().contact} is in on other days, are held back — check the Calling tab.`
         : 'No active sites can be visited on this date.',
     });
   }
@@ -2080,7 +2082,7 @@ router.post('/plan/by-sites', requireAuth, requirePermission('plan:write'),
       ? [...new Set(b.site_ids.map(Number).filter(Number.isInteger))] : [];
     if (!Number.isInteger(userId)) return res.status(400).json({ error: 'Who is this for?' });
     if (!date) return res.status(400).json({ error: 'That is not a date.' });
-    if (!ids.length) return res.status(400).json({ error: 'Pick at least one practice.' });
+    if (!ids.length) return res.status(400).json({ error: `Pick at least one ${W().office}.` });
     if (ids.length > 40) {
       return res.status(400).json({ error: 'That is more than a day. Try 40 or fewer.' });
     }
@@ -2503,8 +2505,8 @@ const SKIP_REASONS = {
 router.get('/skip-reasons', requireAuth, (req, res) => res.json(SKIP_REASONS));
 
 const OUTCOMES = {
-  prescriber: 'Spoke with a prescriber',
-  coordinator: 'Spoke with referral coordinator',
+  get prescriber() { return `Spoke with ${W().a_contact}`; },
+  get coordinator() { return `Spoke with ${W().referral} coordinator`; },
   staff: 'Spoke with front desk / staff',
   materials: 'Left materials only',
   closed: 'Office closed / no access',
@@ -2624,7 +2626,7 @@ router.get('/referrals/preceding', requireAuth, requirePermission('referrals:wri
   wrap(async (req, res) => {
     const siteId = Number(req.query.site_id);
     const date = String(req.query.date || todayIn());
-    if (!siteId) return res.status(400).json({ error: 'Which practice?' });
+    if (!siteId) return res.status(400).json({ error: `Which ${W().office}?` });
 
     const touch = await attribution.lastTouch(siteId, date);
     if (!touch) {
@@ -2700,7 +2702,7 @@ router.post('/referrals', requireAuth, requirePermission('referrals:write'), wra
 
   if (!b.site_id && !b.provider_id && !fromNewSite) {
     return res.status(400).json({
-      error: 'Attach the referral to a site or a prescriber, or give a new practice.',
+      error: `Attach the ${W().referral} to a site or ${W().a_contact}, or give a new ${W().office}.`,
     });
   }
   // Any string used to go straight through to the database, where the CHECK
@@ -2748,7 +2750,7 @@ router.post('/referrals', requireAuth, requirePermission('referrals:write'), wra
     );
     if (twin) {
       return res.status(409).json({
-        error: `${twin.therapy || 'A referral'} from this practice was already logged on `
+        error: `${twin.therapy || `${W().A_referral}`} from this ${W().office} was already logged on `
           + `${twin.received_date}${twin.logged_by_name ? ' by ' + twin.logged_by_name : ''}. `
           + 'Send it again with duplicate_ok if this really is a second one.',
         existing: twin,
@@ -2847,7 +2849,7 @@ router.post('/referrals', requireAuth, requirePermission('referrals:write'), wra
       [row.duplicate]
     );
     return res.status(409).json({
-      error: 'That referral was logged a moment ago. Send it again with duplicate_ok '
+      error: `That ${W().referral} was logged a moment ago. Send it again with duplicate_ok `
         + 'if this really is a second one.',
       existing: twin,
       duplicate: true,
@@ -2968,7 +2970,7 @@ router.patch('/referrals/:id', requireAuth, requirePermission('referrals:write')
         WHERE r.id = $1`,
       [id]
     );
-    if (!row) return res.status(404).json({ error: 'No such referral.' });
+    if (!row) return res.status(404).json({ error: `No such ${W().referral}.` });
 
     // Logged under the wrong practice, which happens: two practices with
     // almost the same name, or a fax with the referring office in small print
@@ -2982,17 +2984,17 @@ router.patch('/referrals/:id', requireAuth, requirePermission('referrals:write')
     if (moving) {
       if (!['received', 'missing_info'].includes(row.status)) {
         return res.status(409).json({
-          error: `This referral is "${row.status}" — the practice can only be corrected `
+          error: `This ${W().referral} is "${row.status}" — the ${W().office} can only be corrected `
             + 'while it is still received or waiting on information.',
         });
       }
       if (b.site_id !== undefined) {
         const to2 = Number(b.site_id);
         if (!Number.isInteger(to2) || to2 <= 0) {
-          return res.status(400).json({ error: 'Which practice should it be?' });
+          return res.status(400).json({ error: `Which ${W().office} should it be?` });
         }
         const site = await db.one('SELECT id FROM sites WHERE id = $1', [to2]);
-        if (!site) return res.status(404).json({ error: 'No such practice.' });
+        if (!site) return res.status(404).json({ error: `No such ${W().office}.` });
       }
     }
 
@@ -3018,7 +3020,7 @@ router.patch('/referrals/:id', requireAuth, requirePermission('referrals:write')
       );
       if (!fixed) {
         return res.status(409).json({
-          error: 'Somebody moved this referral while you were looking at it.',
+          error: `Somebody moved this ${W().referral} while you were looking at it.`,
         });
       }
       // Work out again what preceded it, now that it is about a different
@@ -3071,7 +3073,7 @@ router.patch('/referrals/:id', requireAuth, requirePermission('referrals:write')
     }
     if (expect !== row.status) {
       return res.status(409).json({
-        error: `Somebody moved this referral to "${row.status}" while you were looking `
+        error: `Somebody moved this ${W().referral} to "${row.status}" while you were looking `
           + 'at it. Open it again and decide from there.',
         status: row.status,
       });
@@ -3096,7 +3098,7 @@ router.patch('/referrals/:id', requireAuth, requirePermission('referrals:write')
     if (!result.rowCount) {
       const now = await db.one('SELECT status FROM referrals WHERE id = $1', [id]);
       return res.status(409).json({
-        error: `Somebody moved this referral to "${now ? now.status : 'another state'}" `
+        error: `Somebody moved this ${W().referral} to "${now ? now.status : 'another state'}" `
           + 'while you were looking at it. Open it again and decide from there.',
         status: now ? now.status : null,
       });
@@ -3129,7 +3131,7 @@ router.patch('/referrals/:id', requireAuth, requirePermission('referrals:write')
         userId: row.attributed_user_id,
         actorId: req.user.id,
         status: to,
-        siteName: row.site_name || 'a practice',
+        siteName: row.site_name || `${W().a_office}`,
         therapy: row.therapy || null,
       });
     }
@@ -3389,7 +3391,7 @@ router.get('/dashboard', requireAuth, requirePermission('dashboard'), wrap(async
     // current_date here would be the database session's date, which on a
     // UTC host is already tomorrow by early evening: the last point of the
     // chart would always read zero. todayIn() is the business day.
-    [process.env.BUSINESS_TZ || 'America/New_York', todayIn()]
+    [zone.get(), todayIn()]
   );
 
   // ---- the same thirty days, split by the person who did the work --------
@@ -3414,7 +3416,7 @@ router.get('/dashboard', requireAuth, requirePermission('dashboard'), wrap(async
                 AND (c.called_at AT TIME ZONE $1)::date = days.d)::int AS calls
        FROM folk f CROSS JOIN days
       ORDER BY f.name, days.d`,
-    [process.env.BUSINESS_TZ || 'America/New_York', todayIn()]
+    [zone.get(), todayIn()]
   );
   // Pivot into one row per person carrying a 30-long array, which is the shape
   // the chart wants, and drop anybody who did nothing at all in the window —
@@ -3510,6 +3512,61 @@ router.get('/dashboard', requireAuth, requirePermission('dashboard'), wrap(async
 
 // --------------------------------------------------------------- import ----
 
+// The columns a person picked on the import screen, sent as JSON beside the
+// file: { field: "Header in the file" }. Without any, the last mapping that
+// was committed is offered again, minus anything that switched a column off —
+// a different file deserves a fresh guess for the columns it does have.
+async function chosenMapping(req) {
+  const raw = req.body && req.body.mapping;
+  if (raw) {
+    try {
+      const m = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (m && typeof m === 'object' && !Array.isArray(m)) return { mapping: m, source: 'chosen' };
+    } catch (e) { /* fall through to the saved one */ }
+  }
+  const saved = await db.getSetting('import_mapping', {});
+  const kept = Object.fromEntries(Object.entries(saved || {}).filter(([, v]) => v));
+  return { mapping: Object.keys(kept).length ? kept : null, source: Object.keys(kept).length ? 'saved' : 'guessed' };
+}
+
+// What each field is for, in the order the screen lists them.
+const IMPORT_FIELDS = () => {
+  const w = require('../terms').words();
+  return [
+    { key: 'name', label: `${w.Contact} name`, required: true },
+    { key: 'address', label: 'Street address', required: true },
+    { key: 'city', label: 'City' },
+    { key: 'state', label: 'State' },
+    { key: 'zip', label: 'ZIP code', note: 'or latitude and longitude' },
+    { key: 'lat', label: 'Latitude' },
+    { key: 'lng', label: 'Longitude' },
+    { key: 'npi', label: 'ID', note: 'NPI or your own; made up from name and address if blank' },
+    { key: 'account', label: `${w.Office} name` },
+    { key: 'phone', label: 'Phone' },
+    { key: 'specialty', label: 'Specialty' },
+    { key: 'subspecialty', label: 'Second specialty' },
+    { key: 'credential', label: 'Credential' },
+    { key: 'therapy', label: w.Product },
+    { key: 'claims', label: 'Volume', note: 'how much business they could send' },
+    { key: 'patients', label: 'Second volume' },
+    { key: 'sendsTo', label: 'Who they use now' },
+    { key: 'sendShare', label: 'Share they send there' },
+    { key: 'facility', label: 'Legal or billing name' },
+    { key: 'county', label: 'County' },
+  ].filter((f) => Object.prototype.hasOwnProperty.call(require('../importer').FIELD_ALIASES, f.key));
+};
+
+// Every column the first readable sheet has, for the mapping screen.
+async function fileHeaders(filePath) {
+  const imp = require('../importer');
+  const wb = await imp.readWorkbook(filePath);
+  for (const name of wb.names) {
+    const read = imp.readSheet(wb.grids[name] || []);
+    if (read.headers.length) return read.headers.filter((h) => !/^__col\d+$/.test(h));
+  }
+  return [];
+}
+
 // Preview first, always. The manager sees what would change before committing.
 router.post('/import/preview', requireAuth, requirePermission('import'),
   upload.single('file'), wrap(async (req, res) => {
@@ -3517,12 +3574,20 @@ router.post('/import/preview', requireAuth, requirePermission('import'),
     // A file that cannot be parsed will never be committed, so it has no
     // reason to sit in the temp directory until the sweeper notices it. The
     // commit path already did this; the preview did not.
+    const chosen = await chosenMapping(req);
+    let headers = [];
+    try { headers = await fileHeaders(req.file.path); } catch (e) { headers = []; }
     let parsed;
     try {
-      parsed = await parseWorkbook(req.file.path, req.file.originalname);
+      parsed = await parseWorkbook(req.file.path, req.file.originalname, { mapping: chosen.mapping });
     } catch (e) {
-      fs.unlink(req.file.path, () => {});
-      return res.status(400).json({ error: e.message });
+      // Kept so the screen can offer the mapping: a file whose columns were
+      // not recognised is fixed by picking them, not by editing the file.
+      if (!headers.length) fs.unlink(req.file.path, () => {});
+      return res.status(400).json({
+        error: e.message, headers, fields: IMPORT_FIELDS(),
+        mapping: chosen.mapping || {}, token: headers.length ? req.file.filename : undefined,
+      });
     }
     {
       const existing = await db.many('SELECT addr_key FROM sites');
@@ -3537,6 +3602,9 @@ router.post('/import/preview', requireAuth, requirePermission('import'),
         filename: parsed.filename,
         sheet: parsed.sheetName,
         mapping: parsed.mapping,
+        mapping_source: chosen.source,
+        headers,
+        fields: IMPORT_FIELDS(),
         row_count: parsed.rowCount,
         skipped: parsed.skipped,
         site_count: parsed.sites.length,
@@ -3587,9 +3655,10 @@ router.post('/import/commit', requireAuth, requirePermission('import'),
   upload.single('file'), wrap(async (req, res) => {
     if (!req.file) return res.status(400).json({ error: 'Attach a spreadsheet.' });
     const preserveManual = req.body.preserve_manual !== 'false';
+    const chosen = await chosenMapping(req);
     let parsed;
     try {
-      parsed = await parseWorkbook(req.file.path, req.file.originalname);
+      parsed = await parseWorkbook(req.file.path, req.file.originalname, { mapping: chosen.mapping });
     } catch (e) {
       fs.unlink(req.file.path, () => {});
       return res.status(400).json({ error: e.message });
@@ -3612,7 +3681,7 @@ router.post('/import/commit', requireAuth, requirePermission('import'),
       if (unknownTherapies.length) {
         parsed.warnings.push({
           kind: 'unknown_therapy',
-          detail: `${unknownTherapies.join(', ')} — not set up as a therapy line, so those rows were skipped`,
+          detail: `${unknownTherapies.join(', ')} — not set up as ${W().a_product}, so those rows were skipped`,
         });
       }
 
@@ -3806,6 +3875,16 @@ router.post('/import/commit', requireAuth, requirePermission('import'),
     fs.unlink(req.file.path, () => {});
     const { touched, ...counts } = stats;
 
+    // The columns that worked are offered again next time, so a list that
+    // arrives in the same shape every month is mapped once.
+    if (chosen.source === 'chosen') {
+      await db.query(
+        `INSERT INTO settings (key, value, updated_at) VALUES ('import_mapping', $1, now())
+         ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = now()`,
+        [JSON.stringify(parsed.mapping || {})]
+      );
+    }
+
     // Rebuild each touched practice's summary from the database rather than
     // from the file that just landed. One therapy book only ever sees its own
     // line, so a file that writes what it saw would report a practice with
@@ -3836,7 +3915,8 @@ router.get('/therapies', requireAuth, wrap(async (req, res) => {
   // meant eight lines cost twenty-four scans of the whole prescriber table —
   // 380ms on a statewide import, and growing with every spreadsheet.
   const rows = await db.many(
-    `SELECT t.id, t.code, t.name, t.weight, t.active, t.sort_order,
+    `SELECT t.id, t.code, t.name, t.label, t.abbr, t.aliases, t.markers, t.products,
+            t.weight AS default_weight, t.weight, t.active, t.sort_order,
             COALESCE(agg.providers, 0) AS providers,
             COALESCE(agg.sites, 0)     AS sites,
             COALESCE(agg.claims, 0)    AS claims
@@ -3867,7 +3947,7 @@ router.put('/therapies/weights', requireAuth, requirePermission('settings:write'
     const next = {};
     for (const [code, raw] of Object.entries(body)) {
       if (!codes.has(code)) {
-        return res.status(400).json({ error: `"${code}" is not a therapy line.` });
+        return res.status(400).json({ error: `"${code}" is not ${W().a_product}.` });
       }
       const n = Number(raw);
       if (!Number.isFinite(n) || n < 0 || n > 10) {
@@ -3962,13 +4042,13 @@ router.post('/followups/assign', requireAuth, requirePermission('plan:write'),
 router.post('/intro-email/:siteId/sent', requireAuth, requirePermission('sites:read'),
   wrap(async (req, res) => {
     const id = Number(req.params.siteId);
-    if (!Number.isInteger(id)) return res.status(400).json({ error: 'No such practice.' });
+    if (!Number.isInteger(id)) return res.status(400).json({ error: `No such ${W().office}.` });
     const r = await db.query(
       `UPDATE sites SET intro_emailed_at = now(), intro_emailed_by = $2
         WHERE id = $1 AND active`,
       [id, req.user.id],
     );
-    if (!r.rowCount) return res.status(404).json({ error: 'No such practice.' });
+    if (!r.rowCount) return res.status(404).json({ error: `No such ${W().office}.` });
     res.json({ ok: true, site_id: id });
   }));
 
@@ -4106,7 +4186,7 @@ router.post('/npi/resolve', requireAuth, requirePermission('sites:write'),
     const siteId = Number(b.site_id);
     const take = String(b.take || '');
     if (!Number.isInteger(siteId) || siteId <= 0) {
-      return res.status(400).json({ error: 'Which practice?' });
+      return res.status(400).json({ error: `Which ${W().office}?` });
     }
     if (!['registry', 'ours'].includes(take)) {
       return res.status(400).json({ error: 'Take the registry\'s address or keep ours.' });
@@ -4131,7 +4211,7 @@ router.post('/npi/resolve', requireAuth, requirePermission('sites:write'),
       }
       if (normalizeAddress(row.addr) !== normalizeAddress(row.reg_addr)) {
         return res.status(409).json({
-          error: 'Change the practice\'s address first, then mark this one settled.',
+          error: `Change the ${W().office}'s address first, then mark this one settled.`,
         });
       }
     }
@@ -4260,7 +4340,7 @@ router.get('/intro-email/:siteId', requireAuth, requirePermission('sites:read'),
     const cfg = await scoringConfig();
     const site = await db.one(`SELECT * FROM (${SITE_SELECT}) s WHERE s.id = $1`,
       [Number(req.params.siteId)]);
-    if (!site) return res.status(404).json({ error: 'No such practice.' });
+    if (!site) return res.status(404).json({ error: `No such ${W().office}.` });
     const saved = await db.getSetting('intro_email', null);
     const built = introemail.build({
       site,
@@ -4302,7 +4382,7 @@ router.post('/sites/:id/photos', requireAuth, requirePermission('contacts:write'
   wrap(async (req, res) => {
     const siteId = Number(req.params.id);
     const site = await db.one('SELECT id FROM sites WHERE id = $1', [siteId]);
-    if (!site) return res.status(404).json({ error: 'No such practice.' });
+    if (!site) return res.status(404).json({ error: `No such ${W().office}.` });
     if (!req.file || !req.file.buffer) {
       return res.status(400).json({ error: 'No picture arrived.' });
     }
@@ -4762,7 +4842,7 @@ async function checkBaseSetting(body) {
     return String(v == null ? '' : v).trim().slice(0, max);
   };
   const addr = text('addr');
-  if (!addr) return { error: 'The pharmacy needs a street address.' };
+  if (!addr) return { error: 'The home base needs a street address.' };
 
   // A field that was not sent keeps what it had; a field somebody deliberately
   // emptied is an error, not a reason to quietly put the old value back. The
@@ -4773,7 +4853,7 @@ async function checkBaseSetting(body) {
   );
   if (emptied.length) {
     return {
-      error: 'The pharmacy needs both coordinates. Use "Find it from the address", '
+      error: 'The home base needs both coordinates. Use "Find it from the address", '
         + 'or type them in.',
     };
   }
@@ -4781,7 +4861,7 @@ async function checkBaseSetting(body) {
   const lat = num('lat');
   const lng = num('lng');
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-    return { error: 'The pharmacy needs coordinates. Use "Find it from the address", or type them in.' };
+    return { error: 'The home base needs coordinates. Use "Find it from the address", or type them in.' };
   }
   if (lat < -90 || lat > 90) return { error: 'Latitude has to be between -90 and 90.' };
   if (lng < -180 || lng > 180) return { error: 'Longitude has to be between -180 and 180.' };
@@ -4830,8 +4910,15 @@ function checkMapSetting(body) {
 
 router.put('/settings/:key', requireAuth, requirePermission('settings:write'), wrap(async (req, res) => {
   const key = req.params.key;
-  if (!['base', 'scoring', 'geofence', 'map'].includes(key)) {
+  if (!['base', 'scoring', 'geofence', 'map', 'routing'].includes(key)) {
     return res.status(400).json({ error: 'Unknown setting.' });
+  }
+  if (key === 'routing') {
+    const n = Number(req.body && req.body.long_day_miles);
+    if (!Number.isFinite(n) || n < 20 || n > 1000) {
+      return res.status(400).json({ error: 'A long day has to be between 20 and 1000 miles.' });
+    }
+    req.body = { ...(await db.getSetting('routing', {})), long_day_miles: Math.round(n) };
   }
   if (key === 'map') {
     const { error, value } = checkMapSetting(req.body);
@@ -4849,6 +4936,8 @@ router.put('/settings/:key', requireAuth, requirePermission('settings:write'), w
      RETURNING key, value`,
     [key, JSON.stringify(req.body)]
   );
+  // The company name is how the score recognises our own business.
+  if (key === 'base') await require('../account').load();
   res.json(row);
 }));
 

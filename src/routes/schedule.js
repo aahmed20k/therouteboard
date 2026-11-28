@@ -20,6 +20,8 @@
 // is any stop past pending, which covers a rep who is mid-route right now.
 
 const express = require('express');
+const { words: W } = require('../terms');
+const zone = require('../zone');
 const db = require('../db');
 const auth = require('../auth');
 const { guardIds } = require('../params');
@@ -196,7 +198,7 @@ router.get('/assign/outstanding', requireAuth, requirePermission('plan:write'),
          LEFT JOIN sites s ON s.assigned_to = u.id AND s.active
         WHERE u.active AND u.role = 'caller'
         GROUP BY u.id, u.name ORDER BY u.name`,
-      [today, process.env.BUSINESS_TZ || 'America/New_York']
+      [today, zone.get()]
     );
     res.json({ today, reps, callers });
   }));
@@ -383,7 +385,7 @@ async function unroutedBookings(fromDate, toDate) {
              AND p.plan_date = (c.appointment_at AT TIME ZONE $3)::date
         )
       ORDER BY c.appointment_at`,
-    [fromDate, toDate, process.env.BUSINESS_TZ || 'America/New_York']
+    [fromDate, toDate, zone.get()]
   );
 }
 
@@ -451,7 +453,7 @@ router.get('/export/schedule.csv', requireAuth, requirePermission('plan:read:all
         { key: 'seq', label: 'Stop #' }, { key: 'site', label: 'Site' },
         { key: 'addr', label: 'Address' }, { key: 'city', label: 'City' },
         { key: 'zip', label: 'ZIP' }, { key: 'phone', label: 'Phone' },
-        { key: 'tier', label: 'Tier' }, { key: 'n_ig', label: 'IG prescribers' },
+        { key: 'tier', label: 'Tier' }, { key: 'n_ig', label: `${W().Contacts} on ${require('../lines').name(require('../lines').primary())}` },
         { key: 'best_window', label: 'Best window' }, { key: 'status', label: 'Status' },
       ]
     );
@@ -631,7 +633,7 @@ router.post('/leads/:id/action', requireAuth, requirePermission('plan:write'),
     const b = req.body || {};
     const action = String(b.action || '');
     if (!Number.isInteger(siteId) || siteId <= 0) {
-      return res.status(400).json({ error: 'Which practice?' });
+      return res.status(400).json({ error: `Which ${W().office}?` });
     }
     if (!LEAD_ACTIONS.includes(action)) {
       return res.status(400).json({ error: 'No such action.' });
@@ -643,7 +645,7 @@ router.post('/leads/:id/action', requireAuth, requirePermission('plan:write'),
       return res.status(400).json({ error: 'Say why, however briefly.' });
     }
     const site = await db.one('SELECT id FROM sites WHERE id = $1 AND active', [siteId]);
-    if (!site) return res.status(404).json({ error: 'No such practice.' });
+    if (!site) return res.status(404).json({ error: `No such ${W().office}.` });
 
     let assignedTo = null;
     if (action === 'assigned') {
@@ -718,7 +720,7 @@ router.delete('/leads/:id/action', requireAuth, requirePermission('plan:write'),
   wrap(async (req, res) => {
     const siteId = Number(req.params.id);
     if (!Number.isInteger(siteId) || siteId <= 0) {
-      return res.status(400).json({ error: 'Which practice?' });
+      return res.status(400).json({ error: `Which ${W().office}?` });
     }
     await db.query(
       'UPDATE lead_actions SET closed_at = now(), closed_by = $2 '

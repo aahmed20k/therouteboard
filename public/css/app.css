@@ -2922,3 +2922,14 @@ html[data-density="compact"] .stop{padding-bottom:0}
 /* the hand-set importance, on the map pin */
 .clu-pop .clu-rank{margin:2px 0 4px;font-size:13px;color:var(--muted)}
 .clu-pop .clu-rank b{color:var(--ink)}
+
+/* Import: which column feeds which field. */
+.impmap summary { cursor: pointer; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.mapgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; margin: 6px 0 12px; }
+.mapgrid .f { margin: 0; }
+.mapgrid small { display: block; margin-top: 2px; }
+/* Settings lists edited in place: product lines, competitors, words. */
+.setgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 14px; }
+.lineedit { border-top: 1px solid var(--border); padding: 12px 0; }
+.lineedit:first-child { border-top: 0; }
+.lineedit .row-between { gap: 8px; }

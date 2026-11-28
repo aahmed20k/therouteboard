@@ -21,12 +21,7 @@
 // and the list reads several of the helpers below.
 
 // Short names for the lines, so a row can show "4 IG · 2 TPN" without wrapping.
-const SHORT = {
-  ig: 'IG', antiinf: 'anti-inf', tpn: 'TPN', abx: 'IV abx',
-  asthma: 'asthma', pulm: 'pulm', alpha1: 'Alpha-1', neuro: 'neuro',
-};
-
-const shortLine = (c) => SHORT[c] || c;
+const shortLine = (c) => lineShort(c);
 
 // Where a practice's coordinates came from, in words. "zip_centroid" told the
 // manager nothing about why the mileage looked wrong.
@@ -81,11 +76,11 @@ function intelBox(s) {
       return `<div class="intel stale"><b>Called, but nothing established yet</b>
         <span>${esc(last.outcome_label || last.outcome)} on ${fmtDate(last.called_at)}${
         last.caller ? ' · ' + esc(last.caller) : ''} — ${calls === 1 ? 'one call' : calls + ' calls'}
-        so far. Who handles referrals, whether they see reps, and when are all still
+        so far. Who handles ${T.referrals}, whether they see reps, and when are all still
         unknown.</span></div>`;
     }
     return `<div class="intel none"><b>Nothing confirmed by phone yet</b>
-      <span>Who handles referrals, whether they see reps, and when — all still unknown.</span></div>`;
+      <span>Who handles ${T.referrals}, whether they see reps, and when — all still unknown.</span></div>`;
   }
   const when = age == null ? 'never confirmed on a call'
     : age === 0 ? 'confirmed today'
@@ -101,11 +96,11 @@ function intelBox(s) {
 // be visible — a rep who cannot see why a practice outranks another will stop
 // believing the order, and a number nobody trusts gets ignored.
 const HOLDER_TEXT = {
-  supplier: ['worth going after', 'their business sits with an infusion company you could displace'],
-  other_practice: ['harder', 'another practice administers it'],
+  supplier: ['worth going after', 'their business sits with a competitor you could displace'],
+  other_practice: ['harder', `another ${T.office} handles it`],
   hospital: ['hard', 'the health system holds it, and that is usually a contract rather than a conversation'],
-  own_practice: ['hardest', 'they infuse in-house and bill for it themselves'],
-  ours: ['already yours', 'they already send to Acme Field Services'],
+  own_practice: ['hardest', 'they do it in-house themselves'],
+  ours: ['already yours', `they already send to ${COMPANY.short}`],
   unknown: ['unknown', 'no destination on record'],
 };
 
@@ -117,7 +112,7 @@ function holderBox(s) {
   if (!total) {
     return (s.top_orgs || []).length
       ? `<ul>${s.top_orgs.map((o) =>
-          `<li>${esc(o.org)} — ${o.n} prescriber${o.n === 1 ? '' : 's'}</li>`).join('')}</ul>`
+          `<li>${esc(o.org)} — ${o.n} ${T.contact}${o.n === 1 ? '' : 's'}</li>`).join('')}</ul>`
       : '';
   }
   const rows = HOLDER_ORDER.filter((k) => mix[k]).map((k) => {
@@ -141,7 +136,7 @@ function holderBox(s) {
 // what src/stages.js exists to prevent.
 
 const STAGE_NAMES = ['Unknown', 'Contact named', 'Qualified',
-  'Engaged', 'First referral', 'Repeat referrer'];
+  'Engaged', `First ${T.referral}`, 'Repeat referrer'];
 
 function stageBlock(s) {
   const n = Math.max(0, Math.min(5, Number(s.stage) || 0));
@@ -201,10 +196,10 @@ function questionsBlock(s) {
   can('qual:write') ? ' · <button class="link" id="qEdit">Edit</button>' : ''}</span>
     </div>
     <div class="qgrid" style="margin-top:var(--s3)">
-      ${cell('Infuse in-house?', IN_HOUSE_WORD[s.qual_in_house], s.qual_in_house_drugs)}
-      ${cell('Chair wait', s.qual_chair_wait)}
-      ${cell('Send out to', SENDS_WORD[s.qual_sends_to], s.qual_sends_to_note)}
-      ${cell('Insurers forcing it', s.qual_forced_out)}
+      ${cell(dw('qualify', 'in_house_short', 'In-house?'), IN_HOUSE_WORD[s.qual_in_house], s.qual_in_house_drugs)}
+      ${cell(dw('qualify', 'wait_short', 'Wait'), s.qual_chair_wait)}
+      ${cell(dw('qualify', 'sends_to_short', 'Send out to'), SENDS_WORD[s.qual_sends_to], s.qual_sends_to_note)}
+      ${cell(dw('qualify', 'forced_out_short', 'What forces it out'), s.qual_forced_out)}
     </div>
   </div>`;
 }
@@ -224,7 +219,7 @@ async function openSite(id) {
     <h3>${esc(s.name)}</h3>
     <p class="sub">${esc(s.addr)}, ${esc(s.city || '')}${s.phone ? ' · ' + fmtPhone(s.phone) : ''}</p>
     ${s.name_verified ? '' : `<div class="note">Name came from a billing organization rather than a
-      practice name. Worth confirming before it goes on anything printed.</div>`}
+      ${T.office} name. Worth confirming before it goes on anything printed.</div>`}
     ${stageBlock(s)}
     ${questionsBlock(s)}
     <div class="stats" style="margin-bottom:14px">
@@ -282,7 +277,7 @@ async function openSite(id) {
       <summary>Fix what the list got wrong</summary>
       <p class="sub" style="margin:4px 0 12px">Corrections stick. The next
         spreadsheet will not put the old value back.</p>
-      <label class="f"><span class="eyebrow">Practice name${own(s, 'name')}</span>
+      <label class="f"><span class="eyebrow">${T.Office} name${own(s, 'name')}</span>
         <input id="dName" value="${esc(s.name)}" maxlength="120"></label>
       <label class="cb" style="margin:-4px 0 12px">
         <input type="checkbox" id="dVerified" ${s.name_verified ? 'checked' : ''}>
@@ -307,7 +302,7 @@ async function openSite(id) {
           <input id="dZip" value="${esc(s.zip || '')}" maxlength="5" inputmode="numeric"></label>
       </div>
       <p class="footnote" style="margin:-6px 0 12px">Changing the street or ZIP
-        re-places the practice on the map, so the route mileage follows it.</p>
+        re-places the ${T.office} on the map, so the route mileage follows it.</p>
       <div class="frow">
         <label class="f" style="flex:1 1 130px"><span class="eyebrow">Latitude</span>
           <input id="dLat" value="${s.lat == null ? '' : s.lat}" placeholder="39.3402"></label>
@@ -326,7 +321,7 @@ async function openSite(id) {
     </div>
     ${(s.contacts || []).length ? `<div class="eyebrow">Known contacts</div>
       <ul class="roster">${s.contacts.map((c) => `<li><b>${esc(c.name)}</b>${c.role ? ', ' + esc(c.role) : ''}
-        ${c.routes_referrals ? '<span class="chip done">Routes referrals</span>' : ''}
+        ${c.routes_referrals ? `<span class="chip done">Routes ${T.referrals}</span>` : ''}
         <small>added by ${esc(c.added_by || 'a rep')} · ${fmtDate(c.created_at)}</small>
         ${canContacts ? `<div class="prow">
           <button class="link sm" data-cedit="${c.id}">Correct</button>
@@ -349,7 +344,7 @@ async function openSite(id) {
           </div>
           <div class="prow"><button class="btn blue sm" data-csave="${c.id}">Save</button></div>
         </div>` : ''}</li>`).join('')}</ul>`
-      : '<p class="sub" style="margin:10px 0">No named contact yet. On most lines it is a coordinator or nurse, not the prescriber, who decides where the referral goes — so that name is the most valuable thing a visit can produce.</p>'}
+      : `<p class="sub" style="margin:10px 0">No named contact yet. On most lines it is a coordinator or nurse, not the ${T.contact}, who decides where the ${T.referral} goes — so that name is the most valuable thing a visit can produce.</p>`}
     <div class="eyebrow" style="margin-top:16px">Providers (${s.n_providers}) — on our lines first</div>
     <ul class="roster tall">${(s.providers || []).map((p) => {
       // See providerLines in common.js: one renderer, two screens.
@@ -369,7 +364,7 @@ async function openSite(id) {
         ${editable ? providerActions(p) + (p.active === false ? '' : providerForm(p)) : ''}</li>`;
     }).join('')}</ul>
     ${editable ? `<div class="prow" style="margin-top:8px">
-      <button class="link sm" data-padd="1">Add a prescriber the list does not have</button>
+      <button class="link sm" data-padd="1">Add ${T.a_contact} the list does not have</button>
     </div>` : ''}
     ${(s.recent_calls || []).length ? `<div class="eyebrow" style="margin-top:16px">Recent calls</div>
       <ul class="roster">${s.recent_calls.map((c) =>
@@ -499,7 +494,7 @@ const CAUSE_WORD = {
   debrief: 'from a visit',
   call: 'from a call',
   qualification: 'four questions answered',
-  referral: 'a referral was logged',
+  referral: `${T.a_referral} was logged`,
   manager: 'set by hand',
   backfill: 'from existing data',
 };
@@ -549,7 +544,7 @@ function openStageChange(s) {
     <label class="f"><span class="eyebrow req">Why</span>
       <input id="stWhy" placeholder="e.g. coordinator left, starting again"></label>
 
-    <div class="f"><span class="eyebrow">Park this practice</span>
+    <div class="f"><span class="eyebrow">Park this ${T.office}</span>
       <select id="stHold">
         <option value=""${held ? '' : ' selected'}>Not parked</option>
         <option value="calls_only"${held === 'calls_only' ? ' selected' : ''}>Calls only — do not visit</option>
@@ -669,7 +664,7 @@ function providerForm(p) {
     <div class="prow">
       <button class="btn blue sm" data-psave="${p.id}">Save</button>
       <button class="btn ghost sm" data-pcancel="${p.id}">Cancel</button>
-      <button class="btn ghost sm" data-pmove="${p.id}">Move to another practice</button>
+      <button class="btn ghost sm" data-pmove="${p.id}">Move to another ${T.office}</button>
     </div>
   </div>`;
 }
@@ -800,7 +795,7 @@ document.addEventListener('click', async (e) => {
     try {
       await api.patch('/api/providers/' + (off ? btn.dataset.poff : btn.dataset.pon),
         { active: !off });
-      await reopen(siteId, off ? 'Taken off this practice' : 'Back on the list');
+      await reopen(siteId, off ? `Taken off this ${T.office}` : 'Back on the list');
     } catch (err) { toast(err.message); btn.disabled = false; }
     return;
   }
@@ -842,14 +837,14 @@ document.addEventListener('click', async (e) => {
     try {
       await api.patch(`/api/sites/${siteId}/contacts/${cr.dataset.crouter}`,
         { routes_referrals: true });
-      await reopen(siteId, `Referrals go through ${cr.dataset.cname || 'them'}`);
+      await reopen(siteId, `${T.Referrals} go through ${cr.dataset.cname || 'them'}`);
     } catch (err) { toast(err.message); cr.disabled = false; }
     return;
   }
   const cd = t('data-cdel');
   if (cd) {
     const name = cd.dataset.cname || 'this contact';
-    if (!confirm(`Remove ${name} from this practice? The next rep will not see the name.`)) return;
+    if (!confirm(`Remove ${name} from this ${T.office}? The next rep will not see the name.`)) return;
     cd.disabled = true;
     try {
       await api.del(`/api/sites/${siteId}/contacts/${cd.dataset.cdel}`);
@@ -862,11 +857,11 @@ document.addEventListener('click', async (e) => {
 // select: there are 240 practices and the person already knows which one.
 async function openMove(providerId, fromId) {
   const site = await api.get('/api/sites/' + fromId);
-  openSheet(`<div class="eyebrow">Moving a prescriber</div>
-    <h3>Which practice are they at?</h3>
-    <p class="sub">Their claim volumes move with them, so both practices'
+  openSheet(`<div class="eyebrow">Moving ${T.a_contact}</div>
+    <h3>Which ${T.office} are they at?</h3>
+    <p class="sub">Their claim volumes move with them, so both ${T.offices}'
       numbers change. ${esc(site.name)} loses them.</p>
-    <label class="f"><span class="eyebrow">Search practices</span>
+    <label class="f"><span class="eyebrow">Search ${T.offices}</span>
       <input id="mvQ" placeholder="name or city" autocomplete="off"></label>
     <div id="mvList" class="roster"></div>
     <div class="sheet-actions" style="margin-top:14px">
@@ -917,10 +912,10 @@ async function openMove(providerId, fromId) {
 async function openAddProvider(siteId) {
   const site = await api.get('/api/sites/' + siteId);
   openSheet(`<div class="eyebrow">${esc(site.name)}</div>
-    <h3>Add a prescriber the list does not have</h3>
+    <h3>Add ${T.a_contact} the list does not have</h3>
     <p class="sub">For somebody the office knows prescribes here and the
       spreadsheet has never mentioned. No claim volumes come with them, so
-      they will not carry a therapy chip.</p>
+      they will not carry ${T.a_product} chip.</p>
     <label class="f"><span class="eyebrow">Name</span>
       <input id="apName" maxlength="120" placeholder="Reyes, Ana"></label>
     <div class="frow">
@@ -932,7 +927,7 @@ async function openAddProvider(siteId) {
     <label class="f"><span class="eyebrow">NPI (optional)</span>
       <input id="apNpi" maxlength="12" inputmode="numeric" placeholder="ten digits"></label>
     <p class="footnote" style="margin:-6px 0 0">Leave the NPI blank if you do not
-      have it. With one, a later spreadsheet carrying the same prescriber updates
+      have it. With one, a later spreadsheet carrying the same ${T.contact} updates
       this row instead of adding a second copy.</p>
     <div class="sheet-actions" style="margin-top:16px">
       <button class="btn ghost" id="apBack">Back</button>

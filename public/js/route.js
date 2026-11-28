@@ -32,11 +32,7 @@ const $ = (id) => document.getElementById(id);
 
 // Which line to open with here, and what else they prescribe. The rep walks in
 // with one sentence ready rather than a generic pitch.
-const LINE_SHORT = {
-  ig: 'IG', antiinf: 'anti-inflammatory', tpn: 'TPN', abx: 'IV antibiotics',
-  asthma: 'asthma biologics', pulm: 'pulmonology', alpha1: 'Alpha-1',
-  neuro: 'neurology',
-};
+const LINE_SHORT = new Proxy({}, { get: (_, c) => (typeof c === 'string' ? lineWord(c) : undefined) });
 function leadLine(site) {
   if (!site || !site.lead_therapy) return '';
   const mix = site.therapy_mix || {};
@@ -55,7 +51,7 @@ function intelBlock(s) {
   if (!s) return '';
   if (!s.intel_line) {
     return `<div class="intel none"><b>Nothing confirmed by phone yet</b>
-      <span>Walk in cold: ask who handles referrals and which days they're in,
+      <span>Walk in cold: ask who handles ${T.referrals} and which days they're in,
       then put it in the debrief.</span></div>`;
   }
   const age = s.intel_age_days;
@@ -265,7 +261,7 @@ function locationNote(stop, err) {
   }
   if (err) return ['No GPS signal right now.' + fix, true];
   if (stop && !stop.precise_location) {
-    return ['This practice only has an approximate address, so arrival will not log itself.'
+    return [`This ${T.office} only has an approximate address, so arrival will not log itself.`
       + fix + ' The app will remember where the door actually is for next time.', true];
   }
   // The screen-lock caveat belongs on this line and no other. The cases above
@@ -437,7 +433,7 @@ function renderRoute() {
   const stops = PLAN.stops;
   const prescribers = stops.reduce((a, s) => a + therapyProviders(s), 0);
   setText(sub, `${PLAN.zone || 'All zones'} · ${plural(stops.length, 'stop')} · ` +
-    (prescribers ? `${plural(prescribers, 'prescriber')} on our lines` : 'no prescribers on our lines'));
+    (prescribers ? `${countOf(prescribers, 'contact')} on our lines` : `no ${T.contacts} on our lines`));
 
   const doneCount = stops.filter((s) => s.status === 'done').length;
   const pct = stops.length ? Math.round((doneCount / stops.length) * 100) : 0;
@@ -682,7 +678,7 @@ function renderArrived(stop) {
 
       <div class="oppbox">${leadLine(stop)}<b>${esc(stop.opportunity)}</b>
         ${(stop.top_orgs || []).length ? `<ul>${stop.top_orgs.map((o) =>
-          `<li>${esc(o.org)} — ${o.n} prescriber${o.n === 1 ? '' : 's'}</li>`).join('')}</ul>` : ''}
+          `<li>${esc(o.org)} — ${o.n} ${T.contact}${o.n === 1 ? '' : 's'}</li>`).join('')}</ul>` : ''}
         <div style="margin-top:8px;font-size:13px;color:var(--muted)">${esc(stop.pitch)}</div>
       </div>
 
@@ -722,7 +718,7 @@ function renderArrived(stop) {
 async function flagAddress(stop) {
   openSheet(`<div class="eyebrow">Wrong address</div><h3>${esc(tidyName(stop.name))}</h3>
     <p class="sub">${esc(stop.addr || '')}${stop.city ? ', ' + esc(stop.city) : ''}</p>
-    <p class="sub">Goes to a manager to sort out. Nothing on the practice changes
+    <p class="sub">Goes to a manager to sort out. Nothing on the ${T.office} changes
     yet, and this stop stays as it is.</p>
     <label class="f"><span class="eyebrow">What's wrong</span><select id="faKind">
       <option value="not_here">They're not at this address</option>
@@ -830,13 +826,13 @@ function cheatCard(s) {
   }
   return `<div class="card cs">
     <div class="eyebrow">Cheat sheet · ${esc(s.label)}</div>
-    ${row('Lines that fit here:', s.lines_fit)}
-    ${row('How to refer:', s.how_to_refer)}
+    ${row('Products that fit here:', s.lines_fit)}
+    ${row('How to send us one:', s.how_to_refer)}
     ${row('What we need:', s.what_we_need)}
-    ${row('Benefits check:', s.benefits_check)}
-    ${row('Signed order:', s.signed_order)}
+    ${row('How long it takes:', s.benefits_check)}
+    ${row('Sign-off needed:', s.signed_order)}
     ${s.form_url ? `<p class="cs-row"><a href="${esc(s.form_url)}" target="_blank"
-      rel="noopener">Open the referral form to leave behind</a></p>` : ''}
+      rel="noopener">Open the form to leave behind</a></p>` : ''}
     ${row('', s.notes)}
   </div>`;
 }
@@ -870,7 +866,7 @@ function renderEncounter() {
           <h2 class="sec" style="margin:2px 0">${esc(tidyName(e.site_name))}</h2>
           <p class="meta">${esc(e.addr || '')}, ${esc(e.city || '')}</p>
           <span class="chip ${atAddress ? 'done' : 'warn'}">${atAddress
-    ? `Verified at the practice · ${hhmm(e.checked_in_at || e.started_at)}`
+    ? `Verified at the ${T.office} · ${hhmm(e.checked_in_at || e.started_at)}`
     : 'Arrival not confirmed by location'}</span>
         </div>
       </div>
@@ -898,7 +894,7 @@ function renderEncounter() {
 
       ${(CHEAT_SHEETS || []).map(cheatCard).join('')}
       ${(CHEAT_SHEETS || []).length ? '' : `<div class="card cs cs-empty">
-        <p class="sub">No therapy line on file for this practice, so there is no
+        <p class="sub">No ${T.product} on file for this ${T.office}, so there is no
         cheat sheet to show. Worth finding out what they prescribe.</p></div>`}
 
       <div class="card-actions">
@@ -1065,36 +1061,48 @@ function stageStrip(stop) {
   </div>`;
 }
 
-const MET_WHO_OPTS = [
-  { value: 'coordinator', label: 'Referral coordinator' },
-  { value: 'prescriber', label: 'Prescriber' },
-  { value: 'office_manager', label: 'Office manager / staff' },
-  { value: 'front_desk', label: 'Front desk only' },
-];
-const WENT_OPTS = [
-  { value: 'good', label: 'Good' }, { value: 'ok', label: 'OK' },
-  { value: 'poor', label: 'Poor' },
-];
-const CALLER_OPTS = [
-  { value: 'right', label: 'Yes' }, { value: 'partly', label: 'Partly' },
-  { value: 'wrong', label: 'No' },
-];
+// The answers are fixed — stages, follow-ups and points act on them — but
+// how each is worded on the phone is the account's (Manage → Data → Debrief).
+const dopt = (group, value, fallback) =>
+  withTerms((((DEBRIEF.options || {})[group] || {})[value]) || fallback);
+const optsOf = (group, pairs) => pairs.map(([value, fallback]) =>
+  ({ value, label: dopt(group, value, fallback) }));
+const MET_WHO_OPTS = optsOf('met_who', [
+  ['coordinator', 'Decision-maker'], ['prescriber', `${T.Contact} on our list`],
+  ['office_manager', 'Office manager / staff'], ['front_desk', 'Front desk only'],
+]);
+const WENT_OPTS = optsOf('went', [['good', 'Good'], ['ok', 'OK'], ['poor', 'Poor']]);
+const CALLER_OPTS = optsOf('caller_info', [['right', 'Yes'], ['partly', 'Partly'], ['wrong', 'No']]);
 // Drop-in is not the default. It is the commonest answer, and defaulting to
 // it would mean a rep who held a lunch and tapped straight past this leaves
 // a practice stuck at Qualified with nothing to show a meeting happened.
-const VISIT_TYPE_OPTS = [
-  { value: 'drop_in', label: 'Drop-in' },
-  { value: 'booked_meeting', label: 'Booked meeting' },
-  { value: 'lunch', label: 'Lunch' },
-];
-const NO_MOVE_OPTS = [
-  { value: 'next_step_booked', label: 'Next step booked' },
-  { value: 'right_person_out', label: 'Right person out' },
-  { value: 'not_interested', label: 'Not interested' },
-  { value: 'infuses_everything', label: 'Infuses everything' },
-  { value: 'uses_another_provider', label: 'Uses another provider' },
-  { value: 'other', label: 'Other' },
-];
+const VISIT_TYPE_OPTS = optsOf('visit_type', [
+  ['drop_in', 'Drop-in'], ['booked_meeting', 'Booked meeting'], ['lunch', 'Lunch'],
+]);
+const NO_MOVE_OPTS = optsOf('no_move', [
+  ['next_step_booked', 'Next step booked'], ['right_person_out', 'Right person out'],
+  ['not_interested', 'Not interested'], ['infuses_everything', 'Does it all in-house'],
+  ['uses_another_provider', 'Uses a competitor'], ['other', 'Other'],
+]);
+const dq = (key, fallback) => dw('questions', key, fallback);
+
+// Questions the account added. Stored with the visit; nothing acts on them.
+function extraQuestions() {
+  const list = Array.isArray(DEBRIEF.extra) ? DEBRIEF.extra : [];
+  return list.map((q) => (q.type === 'choice'
+    ? `<label class="f"><span class="eyebrow">${esc(withTerms(q.label))}</span>
+        <select data-extra="${esc(q.key)}"><option value=""></option>${
+  q.options.map((o) => `<option>${esc(o)}</option>`).join('')}</select></label>`
+    : `<label class="f"><span class="eyebrow">${esc(withTerms(q.label))}</span>
+        <input data-extra="${esc(q.key)}" maxlength="1000"></label>`)).join('');
+}
+function extraAnswers() {
+  const out = {};
+  document.querySelectorAll('#dForm [data-extra]').forEach((el) => {
+    if (el.value && el.value.trim()) out[el.getAttribute('data-extra')] = el.value.trim();
+  });
+  return out;
+}
 
 // What this visit is about to earn is not this screen's business. It was,
 // briefly: a copy of the rules here worked out "+20 pts" for the Save
@@ -1147,46 +1155,46 @@ async function openDebrief() {
   plural(mins, 'minute')}</div>
     <h3>${esc(tidyName(e.site_name))}</h3>
 
-    <div class="f"><span class="eyebrow req">Who did you get in front of?</span></div>
+    <div class="f"><span class="eyebrow req">${esc(dq('met_who', 'Who did you get in front of?'))}</span></div>
     ${tap('met_who', MET_WHO_OPTS, 'pair')}
     <label class="f"><span class="eyebrow">Their name</span>
       <input id="dMetName" list="whoList" placeholder="Name"></label>
     <datalist id="whoList">${names}</datalist>
 
-    <div class="f"><span class="eyebrow req">How did it go?</span></div>
+    <div class="f"><span class="eyebrow req">${esc(dq('went', 'How did it go?'))}</span></div>
     ${tap('went', WENT_OPTS, 'triple')}
 
-    ${qualified ? `<div class="f"><span class="eyebrow">Was the caller's info right?</span></div>
+    ${qualified ? `<div class="f"><span class="eyebrow">${esc(dq('caller_info', "Was the caller's info right?"))}</span></div>
       ${tap('caller_info', CALLER_OPTS, 'triple')}
       <label class="f" id="dDiffWrap" hidden>
         <span class="eyebrow">What was different?</span>
         <input id="dDiff" placeholder="e.g. Dr Patel moved to Wednesdays"></label>` : ''}
 
-    <label class="f"><span class="eyebrow">Questions you couldn't answer</span>
+    <label class="f"><span class="eyebrow">${esc(dq('unanswered', "Questions you couldn't answer"))}</span>
       <textarea id="dUnanswered"
         placeholder="Word for word where you can — this is how the cheat sheets get written"></textarea></label>
 
-    <label class="f"><span class="eyebrow">Next step</span>
+    <label class="f"><span class="eyebrow">${esc(dq('next_step', 'Next step'))}</span>
       <select id="dNextStep">
-        <option value="revisit">Follow-up visit next rotation${
+        <option value="revisit">${esc(dopt('next_step', 'revisit', 'Follow-up visit next rotation'))}${
   back ? ` (${fmtDate(back).replace(/^\w+, /, '')})` : ''}</option>
-        <option value="has_patient">They have a patient for us — send to intake</option>
-        <option value="send_info">Send info, no visit</option>
-        <option value="not_a_fit">Not a fit, stop visiting</option>
+        <option value="has_patient">${esc(dopt('next_step', 'has_patient', `They have ${T.a_referral} for us — send to intake`))}</option>
+        <option value="send_info">${esc(dopt('next_step', 'send_info', 'Send info, no visit'))}</option>
+        <option value="not_a_fit">${esc(dopt('next_step', 'not_a_fit', 'Not a fit, stop visiting'))}</option>
       </select></label>
 
     <!-- The stage answers. After the existing questions, so the form a rep
          already knows is unchanged down to here. -->
-    <div class="f"><span class="eyebrow req">What kind of visit?</span></div>
+    <div class="f"><span class="eyebrow req">${esc(dq('visit_type', 'What kind of visit?'))}</span></div>
     ${tap('visit_type', VISIT_TYPE_OPTS, 'triple')}
 
-    <label class="f"><span class="eyebrow">What did you book?</span>
+    <label class="f"><span class="eyebrow">${esc(dq('booked', 'What did you book?'))}</span>
       <select id="dBooked">
-        <option value="">Nothing booked</option>
-        <option value="revisit">Follow-up visit</option>
-        <option value="lunch">Lunch-and-learn</option>
-        <option value="in_service">In-service</option>
-        <option value="meeting">Meeting with the prescriber</option>
+        <option value="">${esc(dopt('booked', '', 'Nothing booked'))}</option>
+        <option value="revisit">${esc(dopt('booked', 'revisit', 'Follow-up visit'))}</option>
+        <option value="lunch">${esc(dopt('booked', 'lunch', 'Lunch-and-learn'))}</option>
+        <option value="in_service">${esc(dopt('booked', 'in_service', 'Training session'))}</option>
+        <option value="meeting">${esc(dopt('booked', 'meeting', `Meeting with the ${T.contact}`))}</option>
       </select></label>
     <label class="f fdate" id="dBookedOnWrap" hidden>
       <span class="eyebrow req">Which day</span>
@@ -1197,8 +1205,10 @@ async function openDebrief() {
          move" question below is honest rather than asked of everybody. -->
     <div class="note" id="dStage" hidden></div>
     <div class="f" id="dNoMoveWrap" hidden>
-      <span class="eyebrow req">Why didn't it move?</span></div>
+      <span class="eyebrow req">${esc(dq('no_move', "Why didn't it move?"))}</span></div>
     ${tap('no_move_reason', NO_MOVE_OPTS, 'wrapchips')}
+
+    ${extraQuestions()}
 
     <div class="qnudge" id="dQNudge"></div>
 
@@ -1302,7 +1312,7 @@ async function openDebrief() {
       // site-sheet.js owns this form. It is loaded on the route page for
       // this one reason, and it calls back rather than reopening the
       // practice sheet over a debrief in progress.
-      if (typeof openQuestions !== 'function') return toast('Open the practice to answer these.');
+      if (typeof openQuestions !== 'function') return toast(`Open the ${T.office} to answer these.`);
       return openQuestions(site, { onDone: () => openDebrief() });
     };
   }
@@ -1355,6 +1365,7 @@ async function openDebrief() {
         booked_kind: booked || null,
         next_step_on: bookedOn || null,
         no_move_reason: noMove || null,
+        extra: extraAnswers(),
         save_contact: true,
         covered,
       });
@@ -1364,7 +1375,7 @@ async function openDebrief() {
       // The stage comes first when it moved: it is the thing the rep was
       // told would happen, and saying so is how they know it did.
       const after = r.stage ? ` · now ${r.stage.label}`
-        : r.lead === 'lead' ? ' · intake will watch for the referral'
+        : r.lead === 'lead' ? ` · intake will watch for the ${T.referral}`
           : r.next_visit_due ? ` · back on ${fmtDate(r.next_visit_due)}`
             : '';
       toast(`Logged — ${r.minutes} min at ${e.site_name}${after}`);
@@ -1424,7 +1435,7 @@ function siteHistory(s) {
     rows.push({
       when: r.received_date,
       cls: 'hi-ref',
-      what: `<b>Referral received</b>${r.therapy ? ` · ${esc(r.therapy)}` : ''}${
+      what: `<b>${T.Referral} received</b>${r.therapy ? ` · ${esc(r.therapy)}` : ''}${
         r.attributed_kind === 'visit' && r.attributed_visit_id
           ? ' · credited to the visit before it' : ''}${
         r.credited_to ? ` · ${esc(r.credited_to)}` : ''}`,
@@ -1509,11 +1520,11 @@ async function openSite(siteId) {
   s.zip ? ' ' + esc(s.zip) : ''} · ${esc(s.zone || 'unzoned')}</p>
     ${lines.length ? `<p class="sub">Lines: ${esc(lines.join(', '))}</p>` : ''}
     ${s.name_verified ? '' : `<div class="note">This name came from a billing organization, not a
-      practice name. Worth confirming what's actually on the door.</div>`}
+      ${T.office} name. Worth confirming what's actually on the door.</div>`}
 
     <div class="card pblock">
       <div class="eyebrow">Who to see</div>
-      ${row('Referral contact', routing
+      ${row(`${T.Referral} contact`, routing
     ? `${esc(routing.name)}${routing.role ? `, ${esc(routing.role)}` : ''}`
     : (s.referral_contact ? esc(s.referral_contact) : ''))}
       ${row('Direct line', routing && routing.phone
@@ -1543,7 +1554,7 @@ async function openSite(siteId) {
 
     <div class="oppbox">${leadLine(s)}<b>${esc(s.opportunity)}</b>
       ${(s.top_orgs || []).length ? `<ul>${s.top_orgs.map((o) =>
-    `<li>${esc(o.org)} — ${o.n} prescriber${o.n === 1 ? '' : 's'}</li>`).join('')}</ul>` : ''}
+    `<li>${esc(o.org)} — ${o.n} ${T.contact}${o.n === 1 ? '' : 's'}</li>`).join('')}</ul>` : ''}
       <div style="margin-top:8px;font-size:13px;color:var(--muted)">${esc(s.pitch)}</div>
     </div>
     ${splitNote(s)}
@@ -1584,7 +1595,7 @@ let SKIP_REASONS = null;
 // practice_declined is not in the list a rep can pick from — the app sets it
 // when a practice says it does not want visits — so the words for it live
 // here rather than coming back from /api/skip-reasons.
-const SET_BY_APP = { practice_declined: 'The practice asked us not to come' };
+const SET_BY_APP = { practice_declined: `The ${T.office} asked us not to come` };
 const skipLabel = (k) => (SKIP_REASONS && SKIP_REASONS[k]) || SET_BY_APP[k]
   || String(k || '').replace(/_/g, ' ');
 
@@ -1602,7 +1613,7 @@ async function askWhySkipped(stopId, stop) {
     <div class="sheet-actions">
       <button class="btn ghost" data-close>Cancel</button>
       <button class="btn blue" id="skGo" disabled>Skip it</button></div>
-    <p class="footnote" id="skMsg">Nothing is rescheduled — this practice comes back
+    <p class="footnote" id="skMsg">Nothing is rescheduled — this ${T.office} comes back
       around on its own. Your manager sees the reason.</p>`);
 
   let why = null;

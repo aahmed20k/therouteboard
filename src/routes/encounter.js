@@ -15,6 +15,8 @@
 // assert how close it was or how long it stayed.
 
 const express = require('express');
+const { words: W } = require('../terms');
+const zone = require('../zone');
 const db = require('../db');
 const auth = require('../auth');
 const events = require('../events');
@@ -27,6 +29,9 @@ const stance = require('../stance');
 const stages = require('../stages');
 const stagestore = require('../stagestore');
 const cheats = require('../cheatsheets');
+const lines = require('../lines');
+const terms = require('../terms');
+const debriefwords = require('../debriefwords');
 const nophi = require('../nophi');
 const notify = require('../notify');
 const { todayIn } = require('../clock');
@@ -133,7 +138,7 @@ function tooLateFor(stop) {
     // are for anything that wants to say something more specific than the
     // sentence.
     error: `That stop is on the route for ${day}, which has finished.`
-      + ' The practice is still due, so it can go on a new route — build one for today.',
+      + ` The ${W().office} is still due, so it can go on a new route — build one for today.`,
     stale_plan: true,
     plan_date: day,
   };
@@ -384,7 +389,7 @@ async function trackForSite(siteId) {
   const codes = Object.keys(mix).filter((c) => Number((mix[c] || {}).providers || 0) > 0);
   if (!codes.length) return track.filter((sec) => !sec || !sec.therapy);
 
-  const weights = await db.getSetting('therapy_weights', {});
+  const weights = await db.getWeights();
   const lead = scoring.leadTherapy({ therapy_mix: mix }, weights);
   const wanted = new Set(codes);
   const kept = track.filter((sec) => sec && (!sec.therapy || wanted.has(sec.therapy)));
@@ -445,8 +450,8 @@ router.get('/cheat-sheets', requireAuth, wrap(async (req, res) => {
 router.put('/cheat-sheets/:therapy', requireAuth, requirePermission('settings:write'),
   wrap(async (req, res) => {
     const therapy = String(req.params.therapy || '');
-    if (!cheats.ORDER.includes(therapy)) {
-      return res.status(400).json({ error: 'No such therapy line.' });
+    if (!lines.find(therapy)) {
+      return res.status(400).json({ error: `No such ${terms.words().product}.` });
     }
     const b = req.body || {};
     // Nothing about a patient on a card eight people read. The same check
@@ -566,7 +571,7 @@ router.get('/encounters/current', requireAuth, wrap(async (req, res) => {
     talk_track: await trackForSite(v.site_id),
     // What to say at this door: the sheets for the lines this practice
     // actually prescribes, lead line first.
-    cheat_sheets: await cheats.forSite(v, await db.getSetting('therapy_weights', {})),
+    cheat_sheets: await cheats.forSite(v, await db.getWeights()),
     // Who to ask for, and what came up last time. Both are on the mockup's
     // "who to see" card and both were previously only on the practice
     // record, two taps away from the person standing at the desk.
@@ -690,6 +695,10 @@ router.post('/encounters/:id/end', requireAuth, canWriteVisits('visits:write'),
         practice_stance: NEXT_TO_STANCE[b.next_step] || 'no_access',
         how_it_went: WENT_LABEL[b.went],
       };
+      // The account's own questions, cleaned against the questions as they
+      // stand now. Stored with the visit; nothing else acts on them.
+      const extra = debriefwords.cleanAnswers(b.extra, await db.getSetting('debrief', {}));
+      if (Object.keys(extra).length) b.debrief.extra = extra;
       if (b.met_name && !b.contact_name) b.contact_name = b.met_name;
       if (!b.contact_role) b.contact_role = MET_TO_ROLE[b.met_who];
     }
@@ -722,13 +731,14 @@ router.post('/encounters/:id/end', requireAuth, canWriteVisits('visits:write'),
         debrief[q.key] = typeof v === 'string' ? v.trim() : v;
       }
     }
+    if (b.debrief && b.debrief.extra) debrief.extra = b.debrief.extra;
 
     // The one answer with consequences, so it is checked rather than stored
     // as whatever arrived. An unrecognised value would silently do nothing,
     // which is the worst of the three possible outcomes.
     if (!stance.valid(debrief.practice_stance)) {
       return res.status(400).json({
-        error: 'Pick where the practice stands: '
+        error: `Pick where the ${W().office} stands: `
           + Object.keys(stance.STANCES).join(', ') + '.',
       });
     }
@@ -903,7 +913,7 @@ router.post('/encounters/:id/end', requireAuth, canWriteVisits('visits:write'),
         actorId: req.user.id,
         repName: req.user.name,
         siteId: visit.site_id,
-        siteName: site ? site.name : 'a practice',
+        siteName: site ? site.name : `${W().a_office}`,
       });
     }
 
@@ -1006,7 +1016,7 @@ router.get('/positions', requireAuth, requirePermission('visits:read:all'), wrap
      WHERE u.active
        AND (rp.updated_at AT TIME ZONE $1)::date = $2::date
      ORDER BY rp.updated_at DESC`,
-    [process.env.BUSINESS_TZ || 'America/New_York', todayIn()]
+    [zone.get(), todayIn()]
   );
   res.json(rows);
 }));

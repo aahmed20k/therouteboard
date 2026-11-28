@@ -240,10 +240,10 @@
       <div class="filters" id="bkCountRow" style="margin-top:12px">
         <span class="lbl">If nothing above is picked, take</span>
         <select id="bkCount" aria-label="How many">
-          <option value="10">10 practices</option>
-          <option value="25" selected>25 practices</option>
-          <option value="50">50 practices</option>
-          <option value="100">100 practices</option>
+          <option value="10" data-t-text="10 {offices}">10 offices</option>
+          <option value="25" selected data-t-text="25 {offices}">25 offices</option>
+          <option value="50" data-t-text="50 {offices}">50 offices</option>
+          <option value="100" data-t-text="100 {offices}">100 offices</option>
         </select>
         <span class="lbl">off the top of the list</span>
       </div>
@@ -255,7 +255,7 @@
           <button type="button" data-tier="B" aria-pressed="false">B</button>
           <button type="button" data-tier="C" aria-pressed="false">C</button>
         </span>
-        <select id="bkState" aria-label="Which practices">
+        <select id="bkState" aria-label="Which offices" data-t-aria-label="Which {offices}">
           <option value="uncalled">Never called</option>
           <option value="stale">Not called in six months</option>
           <option value="maybe">Marked maybe</option>
@@ -274,11 +274,11 @@
     <h2 class="sec" style="margin-top:28px">One at a time</h2>
     <div class="card">
       <div class="filters">
-        <input id="asgQ" placeholder="Search a practice by name or city">
+        <input id="asgQ" placeholder="Search a office by name or city" data-t-placeholder="Search {a_office} by name or city">
         <select id="asgZone"><option value="">All zones</option></select>
         <select id="asgState">
           <option value="uncalled">Never called</option>
-          <option value="all">Any practice</option>
+          <option value="all" data-t-text="Any {office}">Any office</option>
           <option value="maybe">Marked maybe</option>
           <option value="assigned">Already assigned</option>
         </select>

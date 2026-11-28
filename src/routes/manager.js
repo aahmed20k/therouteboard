@@ -14,6 +14,8 @@
 // the next.
 
 const express = require('express');
+const { words: W } = require('../terms');
+const zone = require('../zone');
 const db = require('../db');
 const stages = require('../stages');
 const auth = require('../auth');
@@ -150,7 +152,7 @@ router.get('/days', requireAuth, requirePermission('visits:read:all'), wrap(asyn
      WHERE c.called_at > now() - interval '90 days'
      GROUP BY 1, 2, 3, 4
      ORDER BY 1 DESC, u.name`,
-    [process.env.BUSINESS_TZ || 'America/New_York']
+    [zone.get()]
   );
   return res.json([...route, ...calls]);
 }));
@@ -172,7 +174,7 @@ const QUIET_GAP_SECONDS = 10 * 60;
  * that was not a call.
  */
 async function callerDay(person, date) {
-  const tz = process.env.BUSINESS_TZ || 'America/New_York';
+  const tz = zone.get();
 
   const calls = await db.many(
     `SELECT c.id, c.called_at, c.outcome, c.spoke_with, c.contact_role,
@@ -500,7 +502,7 @@ router.get('/timeline', requireAuth, requirePermission('visits:read:all'), wrap(
 router.get('/review/day', requireAuth, requirePermission('visits:read:all'),
   wrap(async (req, res) => {
     const date = isDate(req.query.date) ? req.query.date : today();
-    const tz = process.env.BUSINESS_TZ || 'America/New_York';
+    const tz = zone.get();
 
     // Who was out, and how far through they got.
     const routes = await db.many(
@@ -702,7 +704,7 @@ router.get('/callers/:id', requireAuth, requirePermission('visits:read:all'), wr
      FROM calls
      WHERE user_id = $1 AND called_at > now() - ($2 || ' days')::interval
      GROUP BY 1 ORDER BY 1 DESC`,
-    [id, window, process.env.BUSINESS_TZ || 'America/New_York']
+    [id, window, zone.get()]
   );
 
   // Where the dialling went. Ordered by how many times they rang it, because
@@ -883,7 +885,7 @@ const EXPORTS = {
     columns: [
       ['name', 'Site'], ['addr', 'Address'], ['city', 'City'], ['state', 'State'],
       ['zip', 'ZIP'], ['zone', 'Zone'], ['tier', 'Tier'], ['cadence_days', 'Cadence days'],
-      ['n_providers', 'Providers'], ['n_ig', 'IG providers'], ['n_split', 'Splitting'],
+      ['n_providers', 'Providers'], ['n_ig', 'On the primary line'], ['n_split', 'Splitting'],
       ['dom_category', 'Currently sends to'], ['phone', 'Phone'],
       ['best_window', 'Best window'], ['geo_source', 'Location source'],
       ['lat', 'Latitude'], ['lng', 'Longitude'], ['name_source', 'Name from'],
@@ -899,10 +901,10 @@ const EXPORTS = {
           LEFT JOIN providers p ON p.id = r.provider_id
           LEFT JOIN users u ON u.id = r.logged_by
           ORDER BY r.received_date DESC`,
-    columns: [
-      ['received_date', 'Received'], ['site', 'Site'], ['prescriber', 'Prescriber'],
-      ['therapy', 'Therapy'], ['status', 'Status'], ['logged_by', 'Logged by'], ['note', 'Note'],
-    ],
+    get columns() { return [
+      ['received_date', 'Received'], ['site', 'Site'], ['prescriber', `${W().Contact}`],
+      ['therapy', `${W().Product}`], ['status', 'Status'], ['logged_by', 'Logged by'], ['note', 'Note'],
+    ]; },
   },
 };
 
@@ -985,7 +987,7 @@ router.get('/review/person', requireAuth, requirePermission('visits:read:all'),
       'SELECT id, name, email, role, active FROM users WHERE id = $1', [id]
     );
     if (!person) return res.status(404).json({ error: 'No such user.' });
-    const tz = process.env.BUSINESS_TZ || 'America/New_York';
+    const tz = zone.get();
 
     // `back` is how many days ago the window ends: 0 for the current window,
     // `days` for the one before it. Both windows are the same length, so the
@@ -1138,7 +1140,7 @@ router.get('/review/log', requireAuth, requirePermission('visits:read:all'),
     const limit = Math.max(1, Math.min(2000, Number(req.query.limit) || 500));
     const person = await db.one('SELECT id, name, role FROM users WHERE id = $1', [id]);
     if (!person) return res.status(404).json({ error: 'No such user.' });
-    const tz = process.env.BUSINESS_TZ || 'America/New_York';
+    const tz = zone.get();
 
     // A day, when one is asked for, rather than a window ending now. Picking
     // Tuesday should show Tuesday, not the twenty-four hours up to this
@@ -1226,7 +1228,7 @@ router.get('/review/log.csv', requireAuth, requirePermission('visits:read:all'),
       : Math.max(1, Math.min(365, Number(asked) || 90));
     const person = await db.one('SELECT id, name FROM users WHERE id = $1', [id]);
     if (!person) return res.status(404).json({ error: 'No such user.' });
-    const tz = process.env.BUSINESS_TZ || 'America/New_York';
+    const tz = zone.get();
 
     const visits = await db.many(
       `SELECT to_char(v.checked_in_at AT TIME ZONE $3, 'YYYY-MM-DD HH24:MI') AS at,
@@ -1261,7 +1263,7 @@ router.get('/review/log.csv', requireAuth, requirePermission('visits:read:all'),
       .sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const csv = toCsv(rows, [
       { key: 'at', label: 'When' }, { key: 'what', label: 'What' },
-      { key: 'practice', label: 'Practice' }, { key: 'city', label: 'City' },
+      { key: 'practice', label: `${W().Office}` }, { key: 'city', label: 'City' },
       { key: 'outcome', label: 'Outcome' }, { key: 'minutes', label: 'Minutes' },
       { key: 'spoke_with', label: 'Spoke with' }, { key: 'their_role', label: 'Their role' },
       { key: 'verified', label: 'Note' },

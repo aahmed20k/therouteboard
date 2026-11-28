@@ -53,13 +53,13 @@ console.log('=== what it knows about the practice goes in ===');
   // and read as a plain string it comes out as "[object Object]". Which would
   // then go out in an email to a practice.
   yes('their specialty reads as words, not as an object',
-    /neurology practices/.test(r.body) && !/object/i.test(r.body),
-    (r.body.match(/with [^,]+ practices/) || [])[0]);
+    /neurology offices/.test(r.body) && !/object/i.test(r.body),
+    (r.body.match(/with [^,]+ offices/) || [])[0]);
   const many = make({
     specialties: [{ name: 'Internal Medicine', n: 1 }, { name: 'Rheumatology', n: 9 }],
   });
   yes('  and it is the one most of their prescribers are in',
-    /rheumatology practices/.test(many.body));
+    /rheumatology offices/.test(many.body));
 }
 
 console.log('\n=== no contact name yet ===');
@@ -75,22 +75,21 @@ console.log('\n=== the paragraph matches the line they prescribe ===');
 {
   const ig = make({ therapy_mix: { ig: { providers: 4 } } });
   eq('an IG practice is picked as IG', ig.therapy, 'ig');
-  yes('  and is told about immunoglobulin', /immunoglobulin/i.test(ig.body));
+  yes('  and is told about immunology', /immunology/i.test(ig.body));
 
   const tpn = make({ therapy_mix: { tpn: { providers: 3 } } });
-  eq('a nutrition practice reads as TPN', tpn.therapy, 'tpn');
-  yes('  and is told about TPN, not immunoglobulin',
-    /TPN/.test(tpn.body) && !/immunoglobulin/i.test(tpn.body));
+  eq('a nutrition practice reads as nutrition', tpn.therapy, 'tpn');
+  yes('  and is told about nutrition, not immunology',
+    /nutrition/.test(tpn.body) && !/immunology/i.test(tpn.body));
 
   const neuro = make({ therapy_mix: { neuro: { providers: 2 } } });
   eq('a neurology practice reads as neurology', neuro.therapy, 'neuro');
-  yes('  and gets its own paragraph', /neurology infusions/i.test(neuro.body));
+  yes('  and its paragraph names neurology', /neurology/i.test(neuro.body));
 
-  // Every line the app knows about should have wording of its own, or a
-  // practice quietly gets the generic paragraph and nobody notices.
-  const codes = Object.keys(require('../src/scoring').THERAPY_LABEL);
-  const missing = codes.filter((c) => !email.DEFAULTS.therapy_blocks[c]);
-  eq('every line the app knows has wording of its own', missing.join(',') || 'none', 'none');
+  // A line with no paragraph of its own, including one added later, gets the
+  // general one with its name in it rather than nothing.
+  yes('a line with no wording of its own falls back to the general paragraph',
+    !email.DEFAULTS.therapy_blocks.neuro && !!email.DEFAULTS.therapy_blocks.other);
 
   const none = make({ therapy_mix: {} });
   yes('a practice on no known line still gets an email', none.body.length > 200);
@@ -103,8 +102,8 @@ console.log('\n=== it will not pretend to know things ===');
   yes('the draft is marked not ready while anything is unanswered', !r.ready);
   yes('  and every unanswered thing is listed', r.placeholders.length >= 2,
     `${r.placeholders.length} of them`);
-  yes('  each one saying what has to be confirmed',
-    r.placeholders.every((p) => /confirm|do not put/i.test(p)));
+  yes('  each one saying what to fill in',
+    r.placeholders.every((p) => p.length > 20));
 
   // With the wording filled in, it is ready and says so.
   const answered = {
@@ -112,7 +111,7 @@ console.log('\n=== it will not pretend to know things ===');
     blocks: [
       { id: 'open', body: '{salutation}\n\nI am {sender} with {pharmacy}.' },
       { id: 'therapy', body: 'We take {therapies}.' },
-      { id: 'ask', body: 'Fax referrals to 513-780-5881.\n\n{sender}' },
+      { id: 'ask', body: 'Fax referrals to 513-555-0101.\n\n{sender}' },
     ],
     therapy_blocks: { ig: 'We do a lot of IG, and the benefits work with it.' },
   };

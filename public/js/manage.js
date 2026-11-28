@@ -130,7 +130,7 @@ async function loadReferrals() {
 
   if (!s.referrals) {
     setHTML(el, `<div class="empty">
-      <p>No referrals logged in the last 90 days. Until they are, the ranking is
+      <p>No ${T.referrals} logged in the last 90 days. Until they are, the ranking is
       working from the imported volume alone — who writes the most prescriptions
       anywhere, rather than who writes them to you.</p>
       <a class="btn blue" href="/intake">Log one</a></div>`);
@@ -151,7 +151,7 @@ async function loadReferrals() {
       <div><b>${s.referrals}</b><span class="eyebrow">in the last 90 days</span></div>
       <div><b>${pct}%</b><span class="eyebrow">followed a visit or a call</span></div>
       <div><b>${s.avg_days == null ? '—' : s.avg_days}</b><span class="eyebrow">days after, on average</span></div>
-      <div><b>${s.practices}</b><span class="eyebrow">practices referring</span></div>
+      <div><b>${s.practices}</b><span class="eyebrow">${T.offices} referring</span></div>
     </div>
     <div class="alist" style="margin-top:12px">
       ${row('Came in after a rep visited', s.after_a_visit, 'done')}
@@ -170,16 +170,16 @@ async function loadReferrals() {
       before them inside ${s.window_days} days. Worth knowing rather than fixing — it
       usually means somebody refers for reasons the field program has nothing to do
       with, which is exactly what you want to find out before hiring another rep.</p>` : ''}
-    <p class="footnote">This is what happened before each referral, not proof of what
-      caused it. A referral a few days after a visit probably followed it; one two
+    <p class="footnote">This is what happened before each ${T.referral}, not proof of what
+      caused it. ${T.A_referral} a few days after a visit probably followed it; one two
       months later may well have come anyway.</p>
-    <div style="margin-top:12px"><a class="btn ghost sm" href="/intake">Log a referral</a></div>`);
+    <div style="margin-top:12px"><a class="btn ghost sm" href="/intake">Log ${T.a_referral}</a></div>`);
 
   const sitesEl = $id('revSites');
   if (!sitesEl) return;
   setHTML(sitesEl, (s.sites || []).length ? `
     <table class="grid"><thead><tr>
-      <th>Practice</th><th class="num">Referrals</th><th class="num">After a visit or call</th>
+      <th>${T.Office}</th><th class="num">${T.Referrals}</th><th class="num">After a visit or call</th>
       <th>Last one</th></tr></thead><tbody>${s.sites.map((x) => `<tr>
         <td class="wrap">${esc(tidyName(x.name))}${x.city ? ` <small style="color:var(--muted)">${esc(x.city)}</small>` : ''}</td>
         <td class="num">${x.referrals}</td>
@@ -209,7 +209,7 @@ async function loadLooseAppointments() {
   setHTML(el, `<div class="needs">
     <h3>Booked, but on nobody's route — ${items.length}</h3>
     <p class="footnote" style="margin:0 0 var(--s2)">A caller agreed a time after these days
-      were planned. The practice is expecting somebody.</p>
+      were planned. The ${T.office} is expecting somebody.</p>
     ${items.map((a) => `
       <div class="nrow">
         <span class="chip over">${esc(fmtDate(`${a.date}T12:00:00Z`))} ${
@@ -293,12 +293,12 @@ async function loadMissedStops() {
       <button class="btn ghost sm" id="missedAckAll">Acknowledge all</button>
     </div>
     <p class="footnote" style="margin:var(--s2) 0">On routes whose day has finished.
-      These practices are carried: the next route built for their part of town
-      picks them up <b>first</b>, ahead of a better-scoring practice, and the
+      These ${T.offices} are carried: the next route built for their part of town
+      picks them up <b>first</b>, ahead of a better-scoring ${T.office}, and the
       stop says which day it was missed on. Nothing needs doing here — it is
       worth knowing a day fell short. ${CARRYING == null ? ''
     : `<span class="carrynow">${CARRYING} ${
-      CARRYING === 1 ? 'practice is' : 'practices are'} carrying right now.</span>`}
+      CARRYING === 1 ? `${T.office} is` : `${T.offices} are`} carrying right now.</span>`}
       ${reopen}</p>
     ${items.map((d) => `
       <div class="nrow">
@@ -414,7 +414,7 @@ function renderRoute() {
     </div>
 
     <div class="routebar">
-      <button class="btn ghost sm" id="btnRouteAdd">Add a practice</button>
+      <button class="btn ghost sm" id="btnRouteAdd">Add ${T.a_office}</button>
       <button class="btn ghost sm" id="btnRouteOpt"${pending.length < 2 ? ' disabled' : ''}
         >Shortest order</button>
       <a class="btn ghost sm" href="/route?user_id=${p.rep_id}&date=${
@@ -428,7 +428,7 @@ function renderRoute() {
     )).join('')}</div>` : '<div class="empty"><p>No stops on this route.</p></div>'}
 
     <p class="footnote">The drive shown against each stop is from the one before it;
-      the first is from the pharmacy. A stop the rep has already started cannot be
+      the first is from the home base. A stop the rep has already started cannot be
       moved or taken off — they skip it and say why, which is how we learn an office
       keeps being shut.</p>`);
 }
@@ -545,7 +545,7 @@ function openAddStop() {
   if (!ROUTE) return;
   const on = new Set(ROUTE.stops.map((s) => s.id));
   openSheet(`<div class="eyebrow">Add to ${esc(ROUTE.rep_name)}'s day</div>
-    <h3>Which practice?</h3>
+    <h3>Which ${T.office}?</h3>
     <label class="f"><span class="eyebrow">Search</span>
       <input id="addQ" type="search" placeholder="Name, street or city" autocomplete="off"></label>
     <div class="alist" id="addHits"><p class="sub" style="padding:12px">Start typing.</p></div>`);
@@ -818,7 +818,7 @@ async function loadPerson() {
 let LOG_FILTER = '';
 
 const MET_WHO_LABEL = {
-  prescriber: 'a prescriber', coordinator: 'the referral coordinator',
+  prescriber: `${T.a_contact}`, coordinator: 'a decision-maker',
   office_manager: 'the office manager', front_desk: 'the front desk only',
   nobody: 'nobody',
 };
@@ -965,7 +965,7 @@ function renderPerformance(r) {
     <div class="alist och">
       ${row('Days out', n.days_out, `was ${b.days_out}`, move(n.days_out, b.days_out))}
       ${row('Visits', n.visits, `was ${b.visits}`, move(n.visits, b.visits))}
-      ${row('Practices', n.practices, `${n.days_out
+      ${row(`${T.Offices}`, n.practices, `${n.days_out
     ? (n.visits / n.days_out).toFixed(1) : '0'} visits a day out`)}
       ${row('Stops done', n.stops ? `${n.done}/${n.stops}` : '—',
     n.stops ? `${share(n.done, n.stops)} of what was planned${
@@ -983,7 +983,7 @@ function renderPerformance(r) {
     <div class="alist och">
       ${row('Days on', c.days_on, `was ${d.days_on}`, move(c.days_on, d.days_on))}
       ${row('Calls', c.calls, `was ${d.calls}`, move(c.calls, d.calls))}
-      ${row('Practices', c.practices, `${c.days_on
+      ${row(`${T.Offices}`, c.practices, `${c.days_on
     ? Math.round(c.calls / c.days_on) : 0} calls a day on`)}
       ${row('Reached someone', share(c.reached, c.calls),
     `${c.reached} of ${c.calls}${d.calls ? ` · was ${share(d.reached, d.calls)}` : ''}`)}
@@ -1003,7 +1003,7 @@ function renderPerformance(r) {
   // named — and burying it under a road heading would hide half of it.
   const adv = r.advances || { total: 0, by_stage: [] };
   const advance = adv.total ? `
-    <h3 class="subsec">Practices moved along</h3>
+    <h3 class="subsec">${T.Offices} moved along</h3>
     <div class="alist och">
       ${row('Advances', adv.total, 'stages reached from this person\u2019s own visits and calls')}
       ${adv.by_stage.map((x) => row(`To ${x.label}`, x.n, '')).join('')}
@@ -1051,7 +1051,7 @@ async function loadReviewDay() {
     stat(t.calls, 'Calls'),
     stat(t.reached, 'Reached someone'),
     stat(t.booked, 'Visits booked'),
-    stat(t.referrals, 'Referrals in'),
+    stat(t.referrals, `${T.Referrals} in`),
   ].join(''));
 
   const sec = (title, inner) => inner
@@ -1065,7 +1065,7 @@ async function loadReviewDay() {
   r.stops ? Math.round((r.done / r.stops) * 100) : 0}%</span></span></a>`).join('');
   const calls = d.calls.map((c) => `
     <div class="arow"><span class="nm"><strong>${esc(c.name)}</strong>
-      <small>${plural(c.calls, 'call')} to ${plural(c.practices, 'practice')} ·
+      <small>${plural(c.calls, 'call')} to ${countOf(c.practices, 'office')} ·
         ${c.reached} reached · ${c.blocked} blocked${
   c.bad_record ? ` · ${c.bad_record} bad records found` : ''}</small></span>
       <span class="tel">${c.booked ? `<span class="chip done">${
@@ -1083,8 +1083,8 @@ async function loadReviewDay() {
       <strong>${esc(tidyName(b.site_name))}</strong>
       <small>Booked a visit for ${esc(b.at)}</small></span></div>`).join(''),
     d.referrals.map((r) => `<div class="arow"><span class="nm">
-      <strong>${esc(tidyName(r.site_name || 'a practice we do not have'))}</strong>
-      <small>Referral in${r.therapy ? ` · ${esc(r.therapy)}` : ''} · ${esc(r.status)}</small>
+      <strong>${esc(tidyName(r.site_name || `${T.a_office} we do not have`))}</strong>
+      <small>${T.Referral} in${r.therapy ? ` · ${esc(r.therapy)}` : ''} · ${esc(r.status)}</small>
       </span></div>`).join(''),
   ].join('');
 
@@ -1124,9 +1124,9 @@ async function loadOverall() {
     <h3 class="subsec">Reach</h3>
     <div class="alist och">
       ${line('Never contacted', reach.never_touched,
-    `of ${plural(reach.workable, 'practice')} worth working`)}
-      ${line('Spoken to', `${reach.spoken_to_pct ?? 0}%`, `${reach.spoken_to} practices`)}
-      ${line('Visited', `${reach.visited_pct ?? 0}%`, `${reach.ever_visited} practices`)}
+    `of ${countOf(reach.workable, 'office')} worth working`)}
+      ${line('Spoken to', `${reach.spoken_to_pct ?? 0}%`, `${reach.spoken_to} ${T.offices}`)}
+      ${line('Visited', `${reach.visited_pct ?? 0}%`, `${reach.ever_visited} ${T.offices}`)}
       ${line('Told us no', reach.said_no, 'honoured permanently')}
     </div>`;
 
@@ -1137,7 +1137,7 @@ async function loadOverall() {
     arrow(effort.visits_now, effort.visits_before))}
       ${line('Calls', effort.calls_now, `was ${effort.calls_before}`,
     arrow(effort.calls_now, effort.calls_before))}
-      ${line('Referrals', effort.referrals_now, `was ${effort.referrals_before}`,
+      ${line(`${T.Referrals}`, effort.referrals_now, `was ${effort.referrals_before}`,
     arrow(effort.referrals_now, effort.referrals_before))}
     </div>`;
 
@@ -1145,16 +1145,16 @@ async function loadOverall() {
   // easily turned into a lie by small numbers.
   const showing = effect.meaningful ? `
     <div class="alist och">
-      ${line('Practices we have visited', `${effect.visited_pct}%`,
+      ${line(`${T.Offices} we have visited`, `${effect.visited_pct}%`,
     `${effect.visited_referred} of ${effect.visited} have referred`)}
-      ${line('Practices we have not', `${effect.unvisited_pct}%`,
+      ${line(`${T.Offices} we have not`, `${effect.unvisited_pct}%`,
     `${effect.unvisited_referred} of ${effect.unvisited} have referred`)}
     </div>
-    <p class="footnote">A comparison, not a cause — practices get visited because they
+    <p class="footnote">A comparison, not a cause — ${T.offices} get visited because they
       looked promising.</p>`
-    : `<div class="empty"><p>Needs about ten referrals across both groups before the
+    : `<div class="empty"><p>Needs about ten ${T.referrals} across both groups before the
        difference means anything. So far:
-       ${plural(effect.visited_referred + effect.unvisited_referred, 'referral')}.</p></div>`;
+       ${countOf(effect.visited_referred + effect.unvisited_referred, 'referral')}.</p></div>`;
 
   const fix = [
     friction.only_zip_centroid ? line('ZIP centre only', friction.only_zip_centroid,
@@ -1170,12 +1170,12 @@ async function loadOverall() {
   setHTML(document.getElementById('ovBody'), `
     ${covered}
     ${trend}
-    <h3 class="subsec">Referrals</h3>
+    <h3 class="subsec">${T.Referrals}</h3>
     ${showing}
     ${fix ? `<h3 class="subsec">Bad records</h3>
       <div class="alist och">${fix}</div>` : ''}
     <nav class="golinks">
-      <a href="/review?view=referrals">Before each referral</a>
+      <a href="/review?view=referrals">Before each ${T.referral}</a>
       <a href="/review?view=debriefs">Debriefs</a>
       <a href="/review?view=activity">Visit log</a></nav>`);
 }
@@ -1348,7 +1348,7 @@ function renderCallerDay(t) {
   const body = document.getElementById('tlBody');
   if (!t.events.length) {
     setHTML(body, `<div class="empty"><p>${esc(t.person.name)} logged no calls on this day.${
-      s.list_size ? ` ${s.list_size} practice${s.list_size === 1 ? '' : 's'} on their list.` : ''
+      s.list_size ? ` ${s.list_size} ${T.office}${s.list_size === 1 ? '' : 's'} on their list.` : ''
     }</p></div>`);
     return;
   }
@@ -1398,14 +1398,14 @@ function renderCallerDay(t) {
 
   setHTML(body, `
     <div class="row-between" style="margin:0 0 12px">
-      <p class="sub" style="margin:0">${esc(t.person.name)} · ${s.practices} practice${
+      <p class="sub" style="margin:0">${esc(t.person.name)} · ${s.practices} ${T.office}${
     s.practices === 1 ? '' : 's'} of ${s.list_size} on their list${
     s.untimed_calls === s.calls && s.calls
       ? ' · call lengths were not recorded on this day' : ''}</p>
       <button class="btn ghost sm" data-caller="${t.person.id}">Caller summary</button>
     </div>
     <ul class="tl">${t.events.map(row).join('')}</ul>
-    ${s.unrung_count ? `<p class="footnote">${s.unrung_count} practice${
+    ${s.unrung_count ? `<p class="footnote">${s.unrung_count} ${T.office}${
       s.unrung_count === 1 ? '' : 's'} on their list went unrung${
       t.unrung.length ? `: ${t.unrung.slice(0, 6).map((x) => esc(tidyName(x.name))).join(', ')}${
         t.unrung.length > 6 ? ` and ${t.unrung.length - 6} more` : ''}` : ''}.</p>` : ''}`);
@@ -1423,13 +1423,13 @@ async function openSiteHistory(siteId) {
     <div class="stats" style="margin-bottom:14px">
       <div><b>${h.totals.visits}</b><span class="eyebrow">Visits</span></div>
       <div><b>${Math.round(h.totals.inside_seconds / 60)}</b><span class="eyebrow">Minutes total</span></div>
-      <div><b>${h.totals.referrals}</b><span class="eyebrow">Referrals</span></div>
+      <div><b>${h.totals.referrals}</b><span class="eyebrow">${T.Referrals}</span></div>
       <div><b>${esc(s.tier || '—')}</b><span class="eyebrow">Tier</span></div>
     </div>
     <div class="oppbox"><b>${esc(s.opportunity)}</b>
       <div style="margin-top:8px;font-size:13px;color:var(--muted)">${esc(s.pitch)}</div></div>
     ${diff !== null ? `<div class="${diff > 0 ? 'ok' : diff < 0 ? 'err' : 'note'}">
-      Referrals in the 60 days after the first visit: ${h.attribution.after_60},
+      ${T.Referrals} in the 60 days after the first visit: ${h.attribution.after_60},
       against ${h.attribution.before_60} in the 60 before${
         diff === 0 ? ' — no change yet' : diff > 0 ? ` — up ${diff}` : ` — down ${-diff}`}.</div>` : ''}
     ${h.contacts.length ? `<div class="eyebrow">Ask for</div><ul class="roster">${
@@ -1449,9 +1449,9 @@ async function openSiteHistory(siteId) {
         ${d.unprepared_for ? `<small style="color:var(--over)"><b>Unprepared for:</b> ${esc(d.unprepared_for)}</small>` : ''}
         ${v.next_action ? `<small style="color:var(--line)"><b>Next:</b> ${esc(v.next_action)}</small>` : ''}</li>`;
     }).join('')}</ul>` : '<p class="sub">Never visited.</p>'}
-    ${h.referrals.length ? `<div class="eyebrow" style="margin-top:16px">Referrals</div>
+    ${h.referrals.length ? `<div class="eyebrow" style="margin-top:16px">${T.Referrals}</div>
       <ul class="roster">${h.referrals.map((r) => `<li><span class="eyebrow">${fmtDate(r.received_date)}</span>
-        ${esc(spellTherapy(r.therapy) || 'therapy not recorded')} · ${esc(r.status)}${
+        ${esc(spellTherapy(r.therapy) || `${T.product} not recorded`)} · ${esc(r.status)}${
           r.provider_name ? ' · ' + esc(r.provider_name) : ''}</li>`).join('')}</ul>` : ''}
     <div class="eyebrow" style="margin-top:16px">Providers (${h.providers.length})</div>
     <ul class="roster">${h.providers.map((p) => {
@@ -1481,8 +1481,8 @@ async function openRepSummary(repId) {
         <span class="eyebrow">At the address</span></div>
     </div>
     <div class="oppbox"><b>Who they actually reached</b>
-      <ul><li>Prescriber: ${t.saw_prescriber}</li>
-      <li>Referral coordinator: ${t.saw_coordinator}</li>
+      <ul><li>${T.Contact}: ${t.saw_prescriber}</li>
+      <li>Decision-maker: ${t.saw_coordinator}</li>
       <li>Found the office closed: ${t.found_closed}</li></ul></div>
     <div class="eyebrow" style="margin-top:16px">Where the time went</div>
     ${r.sites.length ? `<table class="grid" style="font-size:13px"><thead><tr>
@@ -1507,7 +1507,7 @@ async function openCallerSummary(userId) {
   r.person.last_login_at ? ' · last signed in ' + fmtDate(r.person.last_login_at) : ''}</p>
     <div class="stats" style="margin-bottom:14px">
       <div><b>${t.calls}</b><span class="eyebrow">Calls</span></div>
-      <div><b>${t.unique_sites}</b><span class="eyebrow">Practices</span></div>
+      <div><b>${t.unique_sites}</b><span class="eyebrow">${T.Offices}</span></div>
       <div><b>${pct(t.answered, t.calls)}</b><span class="eyebrow">Somebody answered</span></div>
       <div><b>${t.timed ? hoursMins(t.minutes) : '—'}</b>
         <span class="eyebrow">On the phone</span></div>
@@ -1527,7 +1527,7 @@ async function openCallerSummary(userId) {
       length recorded, so the hours and the average are drawn from the other ${t.timed}.</p>` : ''}
     <div class="eyebrow" style="margin-top:16px">Where the dialling went</div>
     ${r.sites.length ? `<table class="grid" style="font-size:13px"><thead><tr>
-      <th>Practice</th><th>Calls</th><th>Answered</th><th>Minutes</th></tr></thead><tbody>${
+      <th>${T.Office}</th><th>Calls</th><th>Answered</th><th>Minutes</th></tr></thead><tbody>${
   r.sites.slice(0, 15).map((s) => `<tr><td class="wrap">${esc(tidyName(s.name))}</td>
         <td class="num">${s.calls}</td><td class="num">${s.answered}</td>
         <td class="num">${s.minutes || '—'}</td></tr>`).join('')}</tbody></table>`
@@ -1592,7 +1592,7 @@ document.addEventListener('click', (e) => {
   // be asked about in six months.
   const drop = e.target.closest('[data-leaddrop]');
   if (drop) {
-    openDismissLead(Number(drop.dataset.leaddrop), drop.dataset.leadname || 'this practice');
+    openDismissLead(Number(drop.dataset.leaddrop), drop.dataset.leadname || `this ${T.office}`);
     return;
   }
   // Given to a person by name, with a date. It lands in their own "handed to
@@ -1600,7 +1600,7 @@ document.addEventListener('click', (e) => {
   // stop on a route that does not suit it.
   const give = e.target.closest('[data-leadgive]');
   if (give) {
-    openGiveLead(Number(give.dataset.leadgive), give.dataset.leadname || 'this practice')
+    openGiveLead(Number(give.dataset.leadgive), give.dataset.leadname || `this ${T.office}`)
       .catch((err) => toast(err.message));
     return;
   }
@@ -1695,7 +1695,7 @@ async function loadDebriefs() {
     has_patient: 'done', interested: 'a', not_now: '', no_access: 'over',
   };
   const stances = (d.stances || []).some((s) => s.n) ? `
-    <h2 class="sec" style="margin-top:22px">Where practices stand</h2>
+    <h2 class="sec" style="margin-top:22px">Where ${T.offices} stand</h2>
     <div class="alist">${(d.stances || []).map((s) => `
       <div class="qrow"><span class="nm"><strong>${esc(s.label)}</strong></span>
         <span class="tel"><span class="chip ${stanceTone[s.stance] || ''}">${s.n}</span></span>
@@ -1744,10 +1744,10 @@ async function loadDebriefs() {
 // given yet. Somebody doing that should not have to get a comma right.
 
 const ASK_LABEL = {
-  name: 'Confirming the practice name',
-  contact: 'Who handles referrals — the one that matters',
+  name: `Confirming the ${T.office} name`,
+  contact: `Who handles ${T.referrals} — the one that matters`,
   policy: 'Whether they see reps',
-  days: 'Which days the prescriber is in',
+  days: `Which days the ${T.contact} is in`,
   window: 'The best day and time',
   phone: 'A better number',
 };
@@ -1812,7 +1812,7 @@ async function openCallTrack() {
   const t = await api.get('/api/call-track');
   openSheet(`<div class="eyebrow">Phone script</div><h3>What a caller says</h3>
     <p class="sub">This is what comes up on the caller's screen beside the dial button.
-      Only the questions a practice still owes an answer on are shown, so the list
+      Only the questions ${T.a_office} still owes an answer on are shown, so the list
       stays short. Anything still marked PLACEHOLDER is an answer nobody here has
       given yet — a caller reads it out as written, so it is better left visible than
       guessed.</p>
@@ -1951,7 +1951,7 @@ function openInvite() {
       <option value="rep">Rep — own route, logs visits</option>
       <option value="manager">Manager — assigns routes, sees everyone, imports data</option>
       <option value="owner">Owner — read-only dashboard</option>
-      <option value="intake">Intake — logs referrals received</option>
+      <option value="intake">Intake — logs ${T.referrals} received</option>
       <option value="caller">Caller — works the phones ahead of the reps</option>
     </select></label>
     <div class="sheet-actions"><button class="btn ghost" id="iCancel">Cancel</button>
@@ -2039,7 +2039,7 @@ async function loadLeads() {
   const rows = await api.get('/api/calls/leads?state=lead');
   const el = document.getElementById('leadList');
   if (!rows.length) {
-    setHTML(el, `<div class="empty"><p>No practice has been marked worth a visit yet.
+    setHTML(el, `<div class="empty"><p>No ${T.office} has been marked worth a visit yet.
       A caller sets this on the call itself, under "Is this worth a rep's visit?".</p></div>`);
     return;
   }
@@ -2081,7 +2081,7 @@ async function loadLeads() {
       <button class="btn ghost sm" data-unlead="${s.id}">Clear</button>
     </div>`).join('')}</div>
     <p class="footnote">${waiting
-    ? `${plural(waiting, 'practice', 'practices')} waiting for a route.`
+    ? `${countOf(waiting, 'office', 'practices')} waiting for a route.`
     : 'Every one of these is on somebody\'s route.'}</p>`);
 }
 
@@ -2145,7 +2145,7 @@ function openDismissLead(siteId, name) {
   openSheet(`
     <h3>Not worth a visit</h3>
     <p class="sub">${esc(name)} comes off the list and stops appearing in
-      follow-ups. The practice itself is untouched — a caller can mark it
+      follow-ups. The ${T.office} itself is untouched — a caller can mark it
       again later if something changes.</p>
     <label class="f"><span class="eyebrow">Why not? (kept on the record)</span>
       <input id="dropWhy" placeholder="e.g. closed, or nothing we supply is prescribed here"></label>
@@ -2330,7 +2330,7 @@ async function loadWhoHas() {
   };
 
   setHTML(el, working.map(card).join('')
-    + (r.orphaned ? `<p class="footnote">${r.orphaned} practice${r.orphaned === 1 ? ' is' : 's are'}
+    + (r.orphaned ? `<p class="footnote">${r.orphaned} ${T.office}${r.orphaned === 1 ? ' is' : 's are'}
        still assigned to somebody whose account has been removed. Move them to a
        working caller and they come back into a queue.</p>` : ''));
 }
@@ -2478,7 +2478,7 @@ async function bkLoadClusters() {
   if (!list.length && !stranded.length) {
     setHTML(box, `<p class="sub" style="padding:12px">
       Nothing left to call in any cluster under those filters.${
-  r.unclustered ? ` ${r.unclustered} practices have no usable address and
+  r.unclustered ? ` ${r.unclustered} ${T.offices} have no usable address and
       can only be handed out by zone or off the top of the list.` : ''}</p>`);
     return;
   }
@@ -2502,7 +2502,7 @@ async function bkLoadClusters() {
     }
   }
   if (r.unclustered) {
-    parts.push(`<div class="zhead">${r.unclustered} practices have no usable
+    parts.push(`<div class="zhead">${r.unclustered} ${T.offices} have no usable
       address and are not in any cluster</div>`);
   }
   setHTML(box, parts.join(''));
@@ -2579,7 +2579,7 @@ async function bkRun(preview) {
         ${where}
       </div>
       ${r.short && !r.cluster ? `<p class="footnote">Only ${r.picked} matched — fewer than you asked for.
-        Widen the zone, or pick a different kind of practice.</p>` : ''}
+        Widen the zone, or pick a different kind of ${T.office}.</p>` : ''}
       ${preview ? `<p class="sub" style="margin-top:10px">Nothing has been handed over yet.</p>` : ''}
       <div class="chips" style="margin-top:10px">${Object.entries(byZone)
     .sort((a, b) => b[1] - a[1])
@@ -2626,7 +2626,7 @@ function renderAssignable() {
 
 function paintAsgCount() {
   const n = ASG_PICKED.size;
-  setText(document.getElementById('asgCount'), n ? `${n} practice${n === 1 ? '' : 's'} picked` : 'Nothing picked');
+  setText(document.getElementById('asgCount'), n ? `${n} ${T.office}${n === 1 ? '' : 's'} picked` : 'Nothing picked');
   document.getElementById('asgGo').disabled = !n;
   document.getElementById('asgClear').disabled = !n;
 }
@@ -2676,10 +2676,10 @@ async function loadStale() {
   const el = document.getElementById('stList');
   STALE_PICKED.clear();
 
-  setText(document.getElementById('stSummary'), `${r.sites.length} of your active practices · ${r.imports_total} imports on record`);
+  setText(document.getElementById('stSummary'), `${r.sites.length} of your active ${T.offices} · ${r.imports_total} imports on record`);
 
   if (!r.sites.length) {
-    setHTML(el, `<div class="empty"><p>Every active practice has been in an import
+    setHTML(el, `<div class="empty"><p>Every active ${T.office} has been in an import
       in the last ${esc(String(r.days))} days. Nothing to look at.</p></div>`);
     paintStaleCount();
     return;
@@ -2695,7 +2695,7 @@ async function loadStale() {
       <input type="checkbox" value="${s.id}">
       <span class="nm"><strong>${esc(s.name)}</strong><small>${[
         esc(s.city || ''), esc(s.zone || 'Unzoned'),
-        `${s.n_providers} prescriber${s.n_providers === 1 ? '' : 's'}`,
+        `${s.n_providers} ${T.contact}${s.n_providers === 1 ? '' : 's'}`,
         s.last_seen_at ? `last in a file ${fmtDate(s.last_seen_at)}` : 'never in a tracked import',
         s.imports_since ? `${s.imports_since} import${s.imports_since === 1 ? '' : 's'} since`
           : null,
@@ -2711,7 +2711,7 @@ async function loadStale() {
 
 function paintStaleCount() {
   const n = STALE_PICKED.size;
-  setText(document.getElementById('stCount'), n ? `${n} practice${n === 1 ? '' : 's'} picked` : 'Nothing picked');
+  setText(document.getElementById('stCount'), n ? `${n} ${T.office}${n === 1 ? '' : 's'} picked` : 'Nothing picked');
   document.getElementById('stRetire').disabled = !n;
 }
 
@@ -2744,7 +2744,7 @@ async function loadReset() {
       <span class="n">${g.rows ? g.rows.toLocaleString() : 'nothing'}</span>
     </label>`).join(''));
   setText(document.getElementById('resetKeeps'), `Never touched: ${r.kept.join(', ')}. Clearing the provider list does not remove `
-    + 'anyone\'s account or your therapy priorities.');
+    + `anyone's account or your ${T.product} priorities.`);
   // Only when the boxes were actually rebuilt. setHTML leaves the subtree
   // alone when the markup has not changed, and the inputs still carry the
   // listener from last time — binding again would stack a second copy on
@@ -2797,15 +2797,15 @@ async function runReset() {
 // was needed for. Problems sort to the top; a healthy file is a short card of
 // green with nothing to read.
 const AUDIT_LABEL = {
-  claims: 'Claim counts', patients: 'Patient counts', sendsTo: 'Current supplier',
-  sendShare: 'Share sent there', account: 'Practice name', zip: 'ZIP',
+  claims: 'Volume', patients: 'Second volume', sendsTo: 'Who they use now',
+  sendShare: 'Share sent there', account: `${T.Office} name`, zip: 'ZIP',
   phone: 'Phone', specialty: 'Specialty', subspecialty: 'Subspecialty',
-  therapy: 'Therapy line', city: 'City',
+  therapy: `${T.Product}`, city: 'City',
 };
 
 const NAME_SOURCE_LABEL = {
-  account: 'from the practice name', facility: 'from the facility name',
-  address: 'named after the street — no practice name in the file',
+  account: `from the ${T.office} name`, facility: 'from the facility name',
+  address: `named after the street — no ${T.office} name in the file`,
 };
 
 function auditState(f) {
@@ -2857,6 +2857,68 @@ function auditCard(a) {
 // Review — which killed every line of top-level code after it, including the
 // tab handlers at the bottom of this file. The symptom was four pages whose
 // sub-tabs did nothing at all.
+// Which column of the file feeds which field. Filled from the server's guess
+// (or the mapping last used), changed with the selects, and sent with both
+// the check and the import so the two always read the file the same way.
+let IMP_MAP = null;
+
+function mappingCard(r) {
+  const headers = r.headers || [];
+  const fields = r.fields || [];
+  if (!headers.length || !fields.length) return '';
+  const current = r.mapping || {};
+  const opt = (field) => `<option value="">— not in this file —</option>${
+    headers.map((h) => `<option value="${esc(h)}"${current[field] === h ? ' selected' : ''}>${esc(h)}</option>`).join('')}`;
+  const source = r.mapping_source === 'saved' ? 'Using the columns from your last import, where this file has them.'
+    : r.mapping_source === 'chosen' ? 'Using the columns you picked.'
+      : 'Guessed from the column names. Change anything that is wrong.';
+  return `<details class="card impmap" id="impMap"${r.error || r.mapping_source !== 'saved' ? ' open' : ''}>
+    <summary><b>Columns</b> <span class="sub">${esc(source)}</span></summary>
+    <p class="sub" style="margin:8px 0">Pick which column holds each thing. Only the first two are
+    required; the rest make the ranking and the map better.</p>
+    <div class="mapgrid">${fields.map((fd) => `<label class="f">
+      <span class="eyebrow${fd.required ? ' req' : ''}">${esc(fd.label)}</span>
+      <select data-mapfield="${esc(fd.key)}">${opt(fd.key)}</select>
+      ${fd.note ? `<small class="sub">${esc(fd.note)}</small>` : ''}</label>`).join('')}</div>
+    <button class="btn ghost sm" type="button" id="impRecheck">Check again with these columns</button>
+  </details>`;
+}
+
+function readMapping() {
+  const out = {};
+  document.querySelectorAll('#impMap [data-mapfield]').forEach((el) => {
+    out[el.getAttribute('data-mapfield')] = el.value;
+  });
+  return out;
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'impRecheck') {
+    IMP_MAP = readMapping();
+    const form = document.getElementById('impForm');
+    if (form) form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit'));
+  }
+});
+
+onId('impFile', 'change', () => { IMP_MAP = null; });
+
+// A made-up company's offices and contacts, shipped with the app, so a new
+// install can see every screen working before its own list is ready. Put in
+// the file box and checked exactly as if somebody had chosen it.
+onId('impSample', 'click', async () => {
+  try {
+    const res = await fetch('/static/samples/acme-offices.csv', { credentials: 'same-origin' });
+    if (!res.ok) throw new Error('The sample list is not on this server.');
+    const file = new File([await res.blob()], 'acme-offices.csv', { type: 'text/csv' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.getElementById('impFile').files = dt.files;
+    IMP_MAP = null;
+    const form = document.getElementById('impForm');
+    if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit'));
+  } catch (e) { toast(e.message); }
+});
+
 onId('impForm', 'submit', async (e) => {
   e.preventDefault();
   const f = document.getElementById('impFile').files[0];
@@ -2870,6 +2932,7 @@ onId('impForm', 'submit', async (e) => {
   previewOk = false;
   const fd = new FormData();
   fd.append('file', f);
+  if (IMP_MAP) fd.append('mapping', JSON.stringify(IMP_MAP));
   try {
     const r = await api.form('/api/import/preview', fd, () => {
       setHTML(out, '<p class="sub">Reading the file — this can take a few '
@@ -2879,13 +2942,15 @@ onId('impForm', 'submit', async (e) => {
     document.getElementById('impCommit').disabled = false;
     const kinds = {};
     (r.warnings || []).forEach((w) => { kinds[w.kind] = (kinds[w.kind] || 0) + 1; });
+    IMP_MAP = r.mapping || IMP_MAP;
     setHTML(out, `
       <div class="ok">Read ${r.row_count} rows from "${esc(r.sheet)}". Nothing written yet.</div>
+      ${mappingCard(r)}
       <div class="stats">
-        <div><b>${r.site_count}</b><span class="eyebrow">Sites</span></div>
-        <div><b>${r.sites_new}</b><span class="eyebrow">New sites</span></div>
-        <div><b>${r.provider_count}</b><span class="eyebrow">Providers</span></div>
-        <div><b>${r.providers_new}</b><span class="eyebrow">New providers</span></div>
+        <div><b>${r.site_count}</b><span class="eyebrow">${T.Offices}</span></div>
+        <div><b>${r.sites_new}</b><span class="eyebrow">New ${T.offices}</span></div>
+        <div><b>${r.provider_count}</b><span class="eyebrow">${T.Contacts}</span></div>
+        <div><b>${r.providers_new}</b><span class="eyebrow">New ${T.contacts}</span></div>
         ${(r.therapies || []).slice(0, 3).map((t) =>
           `<div><b>${t.providers}</b><span class="eyebrow">${esc(therapyLabel(t.code))}</span></div>`
         ).join('')}
@@ -2898,7 +2963,7 @@ onId('impForm', 'submit', async (e) => {
           `<li>${esc(w.detail)}</li>`).join('')}</ul></div>` : ''}
       <div class="card"><div class="eyebrow">First ${Math.min(25, r.site_count)} sites</div>
         <table class="grid cards" style="border:0"><thead><tr>
-          <th>Site</th><th>City</th><th>Zone</th><th>Tier</th><th>On our lines</th><th>Prescribers</th><th></th>
+          <th>Site</th><th>City</th><th>Zone</th><th>Tier</th><th>On our lines</th><th>${T.Contacts}</th><th></th>
         </tr></thead><tbody>${r.preview.map((p) => `<tr>
           <td class="wrap" data-label="Site">${esc(tidyName(p.name))}<br><small style="color:var(--muted)">${esc(p.addr)}</small></td>
           <td data-label="City">${esc(p.city || '')}</td>
@@ -2909,7 +2974,11 @@ onId('impForm', 'submit', async (e) => {
           <td class="act">${p.is_new ? '<span class="chip open">new</span>' : '<span class="chip">update</span>'}</td>
         </tr>`).join('')}</tbody></table></div>`);
   } catch (err) {
-    setHTML(out, '<div class="err">' + esc(err.message) + '</div>');
+    // A file whose columns were not recognised comes back with its headers,
+    // so the fix is picking them here rather than editing the spreadsheet.
+    const d = err.data || {};
+    setHTML(out, '<div class="err">' + esc(err.message) + '</div>'
+      + mappingCard({ ...d, error: true, mapping_source: 'guessed' }));
   }
 });
 
@@ -2922,11 +2991,12 @@ onId('impCommit', 'click', async (e) => {
   const fd = new FormData();
   fd.append('file', f);
   fd.append('preserve_manual', document.getElementById('impPreserve').checked ? 'true' : 'false');
+  if (document.getElementById('impMap')) fd.append('mapping', JSON.stringify(readMapping()));
   try {
     const r = await api.form('/api/import/commit', fd, () => {
       setText(e.target, 'Importing…');
       setHTML(document.getElementById('impResult'), '<p class="sub">Writing the '
-        + 'practices and prescribers, then rescoring. Do not close this tab.</p>');
+        + `${T.offices} and ${T.contacts}, then rescoring. Do not close this tab.</p>`);
     });
     // The audit is repeated after committing on purpose. Before, it is advice;
     // after, it is the record of what went in — and this is the last moment
@@ -3085,21 +3155,25 @@ async function loadClusterCard() {
 
   const radius = document.getElementById('cluRadius');
   if (radius && !radius.value) radius.value = (r.settings || {}).radius_mi ?? 2.5;
+  const most = document.getElementById('cluMax');
+  if (most && !most.value) most.value = (r.settings || {}).max_sites ?? 12;
+  const merge = document.getElementById('cluMerge');
+  if (merge && !merge.value) merge.value = (r.settings || {}).merge_mi ?? 5;
 
   setText(st, cl.length
     ? [`${plural(cl.length, 'group')}`,
-      `${grouped} of ${plural(geo.total || 0, 'practice')} in one`,
+      `${grouped} of ${countOf(geo.total || 0, 'office')} in one`,
       ungrouped ? `${ungrouped} on their own` : null,
       (r.settings || {}).built_at ? `built ${fmtDate((r.settings || {}).built_at)}` : null,
     ].filter(Boolean).join(' · ')
     : 'No groups yet. Until they are built the map draws no circles, days cannot be '
-      + 'planned by area, and a caller has no days to offer a practice.');
+      + `planned by area, and a caller has no days to offer ${T.a_office}.`);
 
   // Clusters built on ZIP centres are ZIP codes with a circle round them and
   // will not save anybody a mile. Said here rather than only on the map,
   // because this is the screen where somebody can do something about it.
   setText(document.getElementById('cluNote'), geo.centroid
-    ? `${geo.centroid} practices are still at the centre of their ZIP. Find their street `
+    ? `${geo.centroid} ${T.offices} are still at the centre of their ZIP. Find their street `
       + 'coordinates first, or the groups will be ZIP codes with a circle round them.'
     : '');
 }
@@ -3111,16 +3185,22 @@ document.addEventListener('click', async (e) => {
   const was = b.textContent;
   setText(b, 'Working…');
   try {
-    const radius = Number((document.getElementById('cluRadius') || {}).value);
-    const r = await api.post('/api/clusters/rebuild',
-      Number.isFinite(radius) && radius > 0 ? { radius_mi: radius } : {});
+    const val = (id) => Number((document.getElementById(id) || {}).value);
+    const body = {};
+    const radius = val('cluRadius');
+    if (Number.isFinite(radius) && radius > 0) body.radius_mi = radius;
+    const most = val('cluMax');
+    if (Number.isFinite(most) && most >= 2) body.max_sites = most;
+    const merge = (document.getElementById('cluMerge') || {}).value;
+    if (merge !== undefined && merge !== '' && Number.isFinite(Number(merge))) body.merge_mi = Number(merge);
+    const r = await api.post('/api/clusters/rebuild', body);
     // What it actually did, including what it deliberately left alone: a
     // group a scheduled day is already built around is not moved, and a
     // manager who pressed this should be told which ones those were rather
     // than wondering why the shapes did not change.
     const pinned = (r.pinned_by_scheduled_days || []).length;
     toast([
-      `${plural(r.clusters || 0, 'group')} across ${plural(r.placed || 0, 'practice')}`,
+      `${plural(r.clusters || 0, 'group')} across ${countOf(r.placed || 0, 'office')}`,
       r.created ? `${r.created} new` : null,
       r.unplaced ? `${r.unplaced} still unplaced` : null,
       pinned ? `${pinned} left alone — a day is already built on ${
@@ -3178,7 +3258,7 @@ async function loadFlags() {
         <span>${esc(far)}${f.accuracy_m ? ` (±${Math.round(f.accuracy_m)} m)` : ''}</span>
       </span>` : ''}
       <span class="act">
-        <a class="btn blue sm" href="/sites?open=${f.site_id}">Open the practice</a>
+        <a class="btn blue sm" href="/sites?open=${f.site_id}">Open the ${T.office}</a>
         ${(f.lat != null) ? `<a class="btn ghost sm"
           href="https://www.google.com/maps?q=${f.lat},${f.lng}"
           target="_blank" rel="noopener">Where the rep stood</a>` : ''}
@@ -3186,14 +3266,14 @@ async function loadFlags() {
       </span>
     </div>`;
   }).join('')}</div>
-    <p class="footnote">“Sorted” closes the report and keeps it. If the same practice
+    <p class="footnote">“Sorted” closes the report and keeps it. If the same ${T.office}
       comes back a month later that is worth knowing, so nothing is deleted.</p>`);
 }
 
 document.addEventListener('click', async (e) => {
   const done = e.target.closest('[data-flagdone]');
   if (!done) return;
-  const why = prompt('What was it? (optional — for whoever sees this practice next)');
+  const why = prompt(`What was it? (optional — for whoever sees this ${T.office} next)`);
   if (why === null) return;
   done.disabled = true;
   try {
@@ -3236,8 +3316,8 @@ function npiPaint(s) {
 
   const left = Math.max(0, (s.providers || 0) - (s.checked || 0));
   setText(st, [
-    s.checked ? `${s.checked} of ${plural(s.providers || 0, 'prescriber')} looked up`
-      : `${plural(s.providers || 0, 'prescriber')} to look up`,
+    s.checked ? `${s.checked} of ${countOf(s.providers || 0, 'contact')} looked up`
+      : `${countOf(s.providers || 0, 'contact')} to look up`,
     s.open_diffs ? `${plural(s.open_diffs, 'difference')} to settle` : null,
     s.checked && !s.open_diffs ? 'nothing left to settle' : null,
     s.errors ? `${s.errors} the registry would not answer` : null,
@@ -3269,7 +3349,7 @@ async function loadNpi() {
   setHTML(box, `<div class="alist" style="margin-top:12px">${(r.diffs || []).map((d) => `
     <div class="qrow stack">
       <span class="nm"><strong>${esc(tidyName(d.name))}</strong>
-        <small>${esc(plural(d.prescribers, 'prescriber'))} filed a different address</small></span>
+        <small>${esc(countOf(d.prescribers, 'contact'))} filed a different address</small></span>
       <span class="npiside">
         <span class="eyebrow">Ours</span>
         <span>${esc(npiAddr(d))}</span>
@@ -3288,7 +3368,7 @@ async function loadNpi() {
     </div>`).join('')}</div>
     <p class="footnote">Taking the registry's address records it as a correction, so the
       next import will not undo it, and moves the pin. Clusters are not rebuilt — do that
-      once, from the Practice groups card above, after you have settled the ones you mean to.</p>`);
+      once, from the ${T.Office} groups card above, after you have settled the ones you mean to.</p>`);
 }
 
 document.addEventListener('click', async (e) => {
@@ -3392,7 +3472,7 @@ async function loadGeoStatus() {
 // nothing behind it, and is deliberately a second action.
 
 const HKIND = {
-  visit: 'Visit', call: 'Call', route: 'Route', referral: 'Referral',
+  visit: 'Visit', call: 'Call', route: 'Route', referral: `${T.Referral}`,
 };
 
 async function loadHistoryPicker() {
@@ -3494,7 +3574,7 @@ document.addEventListener('click', async (e) => {
 // database by hand.
 
 const BASE_FIELDS = {
-  baseName: 'name', baseAddr: 'addr', baseCity: 'city', baseState: 'state',
+  baseName: 'name', baseShort: 'short', baseAddr: 'addr', baseCity: 'city', baseState: 'state',
   baseZip: 'zip', basePhone: 'phone', baseLat: 'lat', baseLng: 'lng',
 };
 
@@ -3505,7 +3585,7 @@ async function loadBaseSetting() {
     for (const [id, key] of Object.entries(BASE_FIELDS)) {
       $id(id).value = b[key] == null ? '' : String(b[key]);
     }
-  } catch (e) { toast('Could not read the pharmacy address.'); }
+  } catch (e) { toast('Could not read the home base address.'); }
 }
 
 async function findBaseCoords(btn) {
@@ -3646,7 +3726,7 @@ const SKIP_WORDS = {
   told_to_leave: 'Asked to leave',
   // Not something a rep picks — the app sets it when a practice says it does
   // not want visits, and the stop comes off the route by itself.
-  practice_declined: 'The practice asked us not to come',
+  practice_declined: `The ${T.office} asked us not to come`,
   other: 'Something else',
 };
 
@@ -3659,41 +3739,41 @@ const SCREEN_NAME = {
   'GET /dashboard': 'Dashboard page',
   'GET /route': 'My route page',
   'GET /calls': 'Calls page',
-  'GET /intake': 'Referrals page',
+  'GET /intake': `${T.Referrals} page`,
   'GET /static/*': 'Page files — scripts, styles, map images',
 
   // practices
   'GET /api/sites': 'Sites list',
-  'GET /api/sites/:id': 'One practice',
-  'GET /api/sites/:id/history': 'One practice — its history',
-  'GET /api/sites/:id/calls': 'One practice — its calls',
-  'GET /api/sites/stale': 'Practices nobody has seen lately',
-  'PATCH /api/sites/:id': 'Editing a practice',
+  'GET /api/sites/:id': `One ${T.office}`,
+  'GET /api/sites/:id/history': `One ${T.office} — its history`,
+  'GET /api/sites/:id/calls': `One ${T.office} — its calls`,
+  'GET /api/sites/stale': `${T.Offices} nobody has seen lately`,
+  'PATCH /api/sites/:id': `Editing ${T.a_office}`,
   'PATCH /api/sites/:id/intel': 'Saving what a call established',
   'PATCH /api/sites/:id/questions': 'Saving the four questions',
-  'GET /api/sites/:id/stage': 'One practice — how far it has got',
-  'GET /api/sites/:id/stage/history': 'One practice — its stage history',
+  'GET /api/sites/:id/stage': `One ${T.office} — how far it has got`,
+  'GET /api/sites/:id/stage/history': `One ${T.office} — its stage history`,
   'POST /api/sites/:id/stage': 'Setting a stage by hand',
-  'POST /api/sites/:id/stage/hold': 'Parking a practice',
+  'POST /api/sites/:id/stage/hold': `Parking ${T.a_office}`,
   'GET /api/stages': 'The six stages',
-  'GET /api/stages/summary': 'Where the practices stand',
+  'GET /api/stages/summary': `Where the ${T.offices} stand`,
   'GET /api/stages/by-person': 'Stage advances, by person',
   'GET /js/stages.js': 'Page files — the stage rules',
-  'PATCH /api/sites/:id/lead': 'Marking a practice as a lead',
-  'POST /api/sites/:id/contacts': 'Adding a contact at a practice',
-  'POST /api/sites/deactivate': 'Retiring practices',
+  'PATCH /api/sites/:id/lead': `Marking ${T.a_office} as a lead`,
+  'POST /api/sites/:id/contacts': `Adding a contact at ${T.a_office}`,
+  'POST /api/sites/deactivate': `Retiring ${T.offices}`,
   'GET /api/zones': 'Zones',
   'GET /api/clusters': 'Clusters — the groups driven together',
   'POST /api/clusters/rebuild': 'Rebuilding the clusters',
-  'GET /api/therapies': 'Therapy lines',
-  'PUT /api/therapies/weights': 'Saving therapy priorities',
+  'GET /api/therapies': `${T.Products}`,
+  'PUT /api/therapies/weights': `Saving ${T.product} priorities`,
 
   // routes and visits
   'GET /api/plan': 'A rep\'s route for the day',
   'POST /api/plan': 'Building a route',
   'GET /api/plans': 'Routes list',
   'POST /api/plan/:id/stops': 'Adding stops to a route',
-  'POST /api/plan/by-sites': 'Putting named practices on a day',
+  'POST /api/plan/by-sites': `Putting named ${T.offices} on a day`,
   'PATCH /api/plan/stops/:id': 'Changing a stop',
   'GET /api/cycles': 'Rotations',
   'POST /api/cycles': 'Saving a rotation',
@@ -3724,7 +3804,7 @@ const SCREEN_NAME = {
   'GET /api/calls/queue': 'The calling queue',
   'GET /api/calls/stats': 'Calling progress',
   'GET /api/calls/recent': 'Recent calls',
-  'GET /api/calls/leads': 'Practices the phone warmed up',
+  'GET /api/calls/leads': `${T.Offices} the phone warmed up`,
   'GET /api/calls/appointments': 'Appointments booked by phone',
   'POST /api/calls': 'Logging a call',
   'POST /api/calls/assign': 'Assigning calls to someone',
@@ -3734,20 +3814,20 @@ const SCREEN_NAME = {
   'GET /api/schedule': 'The schedule',
   'POST /api/schedule/preview': 'Working out a schedule',
   'POST /api/schedule/commit': 'Saving a schedule',
-  'GET /api/referrals': 'Referrals',
-  'POST /api/referrals': 'Logging a referral',
-  'PATCH /api/referrals/:id': 'Moving a referral along',
+  'GET /api/referrals': `${T.Referrals}`,
+  'POST /api/referrals': `Logging ${T.a_referral}`,
+  'PATCH /api/referrals/:id': `Moving ${T.a_referral} along`,
   'GET /api/skip-reasons': 'Why a stop was skipped',
   'PATCH /api/plan/stops/:id': 'Marking a stop done or skipped',
-  'GET /api/referrals/statuses': 'The moves a referral can make',
+  'GET /api/referrals/statuses': `The moves ${T.a_referral} can make`,
   'GET /api/referrals/summary': 'What came of it',
   'GET /api/referrals/mine': 'What my own visits led to',
   // The four downloads. These were unlabelled, so whichever one happened to
   // be busy that day appeared on the Health tab as a raw address — which is
   // exactly the thing that screen exists to stop.
   'GET /api/export/visits.csv': 'Download: visits and debriefs',
-  'GET /api/export/sites.csv': 'Download: the practice list',
-  'GET /api/export/referrals.csv': 'Download: referrals',
+  'GET /api/export/sites.csv': `Download: the ${T.office} list`,
+  'GET /api/export/referrals.csv': `Download: ${T.referrals}`,
   'GET /api/export/schedule.csv': 'Download: the schedule',
   'GET /api/assign/outstanding': 'Who has what, on Assign',
   'GET /api/dashboard': 'Dashboard figures',
@@ -3773,7 +3853,16 @@ const SCREEN_NAME = {
   'POST /api/login': 'Signing in',
   'POST /api/logout': 'Signing out',
   'GET /api/settings': 'Settings',
-  'GET /api/settings/base': 'The pharmacy address in the header',
+  'GET /api/settings/base': 'The home base address',
+  'GET /api/account.js': "This account's words and product lines",
+  'GET /api/account': 'Account settings',
+  'PUT /api/account/labels': 'Saving the words',
+  'PUT /api/account/timezone': 'Saving the time zone',
+  'PUT /api/account/competitors': 'Saving competitors',
+  'PUT /api/account/support': 'Saving who to ring',
+  'PUT /api/account/debrief': 'Saving the debrief wording',
+  'POST /api/therapies': 'Adding a product line',
+  'PUT /api/settings/routing': 'Saving the long-day mileage',
   'GET /api/outcomes': 'Visit outcomes',
   'GET /api/talk-track': 'The discussion template',
   'GET /api/needs-setup': 'Checking whether anyone has an account yet',
@@ -4637,7 +4726,7 @@ function weekTable(weeks, { showAction = false } = {}) {
 // that weekday, or get the caller to book a time.
 const HELD_FIX = {
   needs_appointment: 'Have a caller book a time. Once there is an appointment they go on the route for that day.',
-  prescriber_away: 'Either add those weekdays to the schedule, or send someone anyway for the referral coordinator and clear the note.',
+  prescriber_away: `Either add those weekdays to the schedule, or send someone anyway for the ${T.referral} coordinator and clear the note.`,
   no_reps: 'Nothing to do — they told us they do not see reps. They stay in the list and out of routes.',
 };
 
@@ -4966,7 +5055,7 @@ function rotWaitingHtml(r) {
     <div class="alist">${rows}</div>` : '');
 
   return block('Carried over, waiting for their cluster',
-    `${plural(carrying.length, 'practice')} missed on a day that has been and gone.
+    `${countOf(carrying.length, 'office')} missed on a day that has been and gone.
      The next route built for ${carrying.length === 1 ? 'its' : 'their'} cluster picks
      ${carrying.length === 1 ? 'it' : 'them'} up first.`,
     carrying.map((c) => `<div class="qrow">
@@ -4976,7 +5065,7 @@ function rotWaitingHtml(r) {
       <span class="act"><a class="btn ghost sm" href="/sites?id=${c.site_id}">Open</a></span>
     </div>`).join(''))
     + block('Booked, with no route under it',
-      `${plural(loose.length, 'visit')} somebody at the practice agreed to, on a day
+      `${plural(loose.length, 'visit')} somebody at the ${T.office} agreed to, on a day
        nobody has planned around.`,
       loose.map((a) => `<div class="qrow">
         <span class="nm"><strong>${esc(tidyName(a.name))}</strong>
@@ -5002,7 +5091,7 @@ async function buildMoreWeeks(cycleId, btn) {
       { from, days: 21, commit: true });
     toast(r.written
       ? `${plural(r.written, 'day')} planned from ${fmtDate(from)}`
-      : 'Nothing to plan — every practice in those clusters is already spoken for.');
+      : `Nothing to plan — every ${T.office} in those clusters is already spoken for.`);
     await loadRotGrid();
   } catch (e) { toast(e.message); } finally { if (btn) btn.disabled = false; }
 }
@@ -5038,7 +5127,7 @@ function cycleDraftRows(slots) {
       ${list.sort((a, b) => a.weekday - b.weekday).map((s) => `
         <span class="cyslot"><b>${esc(WEEKDAY_SHORT[s.weekday])}</b>
           ${esc((s.clusters || []).map((c) => c.label).join(', ') || 'nothing')}
-          <small>${plural(s.practices || 0, 'practice')}</small></span>`).join('')}
+          <small>${countOf(s.practices || 0, 'office')}</small></span>`).join('')}
     </div>`).join('');
 }
 
@@ -5058,7 +5147,7 @@ async function suggestCycle() {
     const short = r.covered < r.territory;
     setHTML(document.getElementById('cyResult'), `
       <p class="sub" style="margin-top:14px">${plural(r.slots.length, 'working day')} in the
-        rotation, covering ${r.covered} of ${r.territory} practices.${short
+        rotation, covering ${r.covered} of ${r.territory} ${T.offices}.${short
     ? ` <strong>${r.territory - r.covered} are not in it</strong> — either raise the stops
         a day, add a person, or make the rotation longer.` : ''}</p>
       <div class="cyweeks">${cycleDraftRows(r.slots)}</div>`);
@@ -5175,13 +5264,13 @@ let THERAPIES = [];
 function paintTherapies() {
   const el = document.getElementById('therapyList');
   if (!THERAPIES.length) {
-    setHTML(el, '<p class="sub">No therapy lines are set up.</p>');
+    setHTML(el, `<p class="sub">No ${T.products} are set up.</p>`);
     return;
   }
   const max = Math.max(1, ...THERAPIES.map((t) => Number(t.weight) || 0));
   setHTML(el, THERAPIES.map((t) => {
     const covered = t.providers
-      ? `${t.providers} prescriber${t.providers === 1 ? '' : 's'} at ${t.sites} site${t.sites === 1 ? '' : 's'}` +
+      ? `${t.providers} ${T.contact}${t.providers === 1 ? '' : 's'} at ${t.sites} site${t.sites === 1 ? '' : 's'}` +
         (t.claims ? ` · ${Number(t.claims).toLocaleString('en-US')} claims` : '')
       : 'nothing imported on this line yet';
     const pct = Math.round((Number(t.weight) / max) * 100);
@@ -5239,13 +5328,12 @@ async function resetWeights() {
 // the previous version of this shipped exactly that to a rep's phone.
 
 const CS_FIELDS = [
-  ['lines_fit', 'Lines that fit here',
-    'IG (CIDP, MMN, myasthenia), neurology infusions'],
-  ['how_to_refer', 'How to refer', 'fax 513-555-0144 or call 513-555-0100'],
-  ['what_we_need', 'What we need', 'referral form, chart notes, insurance card'],
-  ['benefits_check', 'Benefits check', '1–2 business days'],
-  ['signed_order', 'Signed order', 'yes — the prescriber can sign the one on the form'],
-  ['form_url', 'Referral form link', 'https://…'],
+  ['lines_fit', 'Products that fit here', 'the products on this line, in the words a rep would use'],
+  ['how_to_refer', 'How to send us one', 'phone 555-0144 or the web form'],
+  ['what_we_need', 'What we need from them', 'the order form and a contact name'],
+  ['benefits_check', 'How long it takes', '1–2 business days'],
+  ['signed_order', 'Sign-off needed', `yes — the ${T.contact} signs the one on the form`],
+  ['form_url', 'Form to leave behind (link)', 'https://…'],
   ['notes', 'Anything else', ''],
 ];
 // The four a rep cannot do without. Marked on the card so a manager can see
@@ -5334,7 +5422,7 @@ async function loadBackfill() {
     const set = c.stages.filter((s) => s.n > 0 && s.count > 0).length;
     setText(st, set
       ? `Stages are set. ${c.stages.map((s) => `${s.count} ${s.label.toLowerCase()}`).join(' · ')}`
-      : 'No stages worked out yet — every practice reads Unknown on the dashboard.');
+      : `No stages worked out yet — every ${T.office} reads Unknown on the dashboard.`);
   } catch (e) {
     setText(st, 'Could not read the stages.');
   }
@@ -5385,11 +5473,11 @@ async function previewBackfill() {
       <p class="footnote" style="margin-top:var(--s3)">
         Worked out from ${plural(w.visits, 'logged visit')}
         (${w.visits_with_a_name} with a name on them),
-        ${plural(w.practices_with_a_contact, 'practice')} with a named contact,
-        and ${plural(w.referrals, 'referral')}.</p>
+        ${countOf(w.practices_with_a_contact, 'office')} with a named contact,
+        and ${countOf(w.referrals, 'referral')}.</p>
       ${why.map((t) => `<div class="note" style="margin-top:var(--s2)">${t}</div>`).join('')}
       ${p.examples.length ? `<details class="foldout" style="margin-top:var(--s3)">
-        <summary>${plural(p.moving, 'practice')} would move — see which</summary>
+        <summary>${countOf(p.moving, 'office')} would move — see which</summary>
         <div class="alist och">${p.examples.map((x) => `<div class="arow">
           <span class="nm">${esc(x.name)}<small>${esc(x.city || '')}</small></span>
           <span class="tel">${esc(x.from)} → <b>${esc(x.to)}</b></span></div>`).join('')}
@@ -5399,9 +5487,9 @@ async function previewBackfill() {
 
     setText(document.getElementById('bfNote'), p.moving
       ? 'Nothing has changed yet. Pressing "Set the stages" writes these figures, '
-        + 'and records one history line against each practice saying it came from '
+        + `and records one history line against each ${T.office} saying it came from `
         + 'existing data. It can be run again later without doing any harm.'
-      : 'Nothing would move — every practice is already at the stage its history '
+      : `Nothing would move — every ${T.office} is already at the stage its history `
         + 'supports.');
     go.hidden = !p.moving;
   } catch (e) {
@@ -5416,10 +5504,10 @@ async function applyBackfill() {
   go.disabled = true;
   try {
     const r = await api.post('/api/stages/backfill', {});
-    toast(`${plural(r.moved, 'practice')} moved`);
+    toast(`${countOf(r.moved, 'office')} moved`);
     setHTML(box, `<p class="sub" style="margin-top:var(--s3)">Done. ${
       r.counts.map((c) => `${c.count} ${esc(c.label.toLowerCase())}`).join(' · ')}${
-      r.held ? ` · ${plural(r.held, 'parked practice')} counted separately` : ''}</p>`);
+      r.held ? ` · ${plural(r.held, `parked ${T.office}`)} counted separately` : ''}</p>`);
     setText(document.getElementById('bfNote'),
       'The dashboard will show these on its next load.');
     go.hidden = true;

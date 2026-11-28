@@ -15,6 +15,9 @@ const { parseWorkbook } = require('../src/importer');
     process.exit(1);
   }
 
+  // The account's product lines and competitors, so the file is read the way
+  // the app would read it.
+  await require('../src/account').load().catch(() => {});
   const parsed = await parseWorkbook(file, path.basename(file));
   console.log(`file          ${parsed.filename} (sheet "${parsed.sheetName}")`);
   console.log(`rows          ${parsed.rowCount}  (skipped ${parsed.skipped})`);

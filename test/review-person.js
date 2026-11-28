@@ -167,7 +167,7 @@ function seedWork(caller, rep) {
   eqq('with a header and a line per encounter',
     csv.body.trim().split('\n').length,
     seeded.recentCalls + seeded.oldCalls + seeded.inbound + 1);
-  yes('and names the practice', /Practice/.test(csv.body.split('\n')[0]));
+  yes('and names the practice', /Office/.test(csv.body.split('\n')[0]));
 
   // ---- points, where the person is ---------------------------------------
   const slot = page.locator('[data-slot="review.person"]');

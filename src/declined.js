@@ -18,6 +18,7 @@
 // it in a state only the database knows how to escape.
 
 const db = require('./db');
+const tzone = require('./zone');
 
 const REASON = 'practice_declined';
 
@@ -60,7 +61,7 @@ async function clearFutureStops(client, siteId, today) {
  * let it disappear.
  */
 async function bookingsAhead(client, siteId, today, tz) {
-  const zone = tz || process.env.BUSINESS_TZ || 'America/New_York';
+  const zone = tz || tzone.get();
   const { rows } = await client.query(
     `SELECT to_char(c.appointment_at AT TIME ZONE $3, 'YYYY-MM-DD') AS date,
             to_char(c.appointment_at AT TIME ZONE $3, 'HH24:MI')    AS time

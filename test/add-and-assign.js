@@ -182,7 +182,7 @@ async function run() {
   const noAddr = await post('mgr', '/api/sites', { name: `${MARK} Six` });
   is('a practice with no address', noAddr.status, 400);
   yes('and says why an address is the one that matters',
-    /tells two practices apart/i.test((noAddr.data || {}).error || ''));
+    /tells two offices apart/i.test((noAddr.data || {}).error || ''));
   is('a rep cannot add one',
     (await post('rep', '/api/sites', { name: `${MARK} Seven`, addr: '1 Main St' })).status, 403);
   is('nor can intake',

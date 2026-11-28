@@ -349,7 +349,7 @@ async function pickSite() {
   // practices need a search — there are a few hundred.
   const team = await api.get('/api/chat/people').catch(() => []);
   openSheet(`<div class="eyebrow">New message</div>
-    <h3>Who, or which practice?</h3>
+    <h3>Who, or which ${T.office}?</h3>
     ${team.length ? `<div class="eyebrow listlabel" style="padding-top:0">The team</div>
       <div class="alist">${team.map((u) => `<button class="qrow" data-person="${u.id}">
         <span class="nm"><strong>${esc(u.name)}</strong>
@@ -360,7 +360,7 @@ async function pickSite() {
       <span class="nm"><strong>Start a group conversation</strong>
         <span class="where">Pick who is in it — nobody else can see it</span></span>
     </button></div>
-    <div class="eyebrow listlabel">A practice</div>
+    <div class="eyebrow listlabel">${T.A_office}</div>
     <label class="f"><span class="eyebrow">Search</span>
       <input id="pq" placeholder="Start typing a name or city" autocomplete="off"></label>
     <div class="alist" id="presults"></div>

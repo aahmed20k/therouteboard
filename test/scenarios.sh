@@ -250,7 +250,7 @@ RID=$($PSQL "insert into referrals (site_id, received_date, therapy, status, cha
 $PSQL "update referrals set site_id = null where id = $RID" >/dev/null
 code=$(as manager GET /api/stuck)
 check "the Stuck list still loads" 200 "$code"
-assert "  and the orphan is named honestly" "a practice we do not have" \
+assert "  and the orphan is named honestly" "an office we do not have" \
   "$(ev "(o.items.find(i=>i.kind==='referral'&&String(i.ref_id)==='$RID')||{}).name")"
 $PSQL "delete from referrals where id = $RID" >/dev/null
 

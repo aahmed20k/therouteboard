@@ -9,6 +9,7 @@
 // rather than evidence and so has nowhere else to live.
 
 const express = require('express');
+const { words: W } = require('../terms');
 const db = require('./../db');
 const stages = require('../stages');
 const store = require('../stagestore');
@@ -36,7 +37,7 @@ router.get('/stages', requireAuth, (req, res) => res.json({
 router.get('/sites/:id/stage', requireAuth, wrap(async (req, res) => {
   const id = Number(req.params.id);
   const got = await store.facts(null, id);
-  if (!got) return res.status(404).json({ error: 'No such practice.' });
+  if (!got) return res.status(404).json({ error: `No such ${W().office}.` });
   const booked = await store.nextBooked(id);
   const stalled = stages.stalled(got.site, got.facts);
   const lapsed = stages.lapsed(got.site, got.facts);
@@ -90,7 +91,7 @@ router.get('/sites/:id/stage/history', requireAuth, wrap(async (req, res) => {
 // have 'intel:write', and widening that to reach these four would also have
 // handed them visit_policy, provider_days and do_not_call.
 const QUESTIONS = {
-  qual_in_house: { enum: ['none', 'some', 'all'], ask: 'Do they infuse in-house: none, some or all.' },
+  qual_in_house: { enum: ['none', 'some', 'all'], ask: 'Do they do it in-house: none, some or all.' },
   qual_in_house_drugs: { max: 300 },
   qual_chair_wait: { max: 120 },
   qual_sends_to: { enum: ['right', 'partly', 'wrong'], ask: 'Who they send to: right, partly or wrong.' },

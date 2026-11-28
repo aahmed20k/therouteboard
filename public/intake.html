@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Route">
-<title>Referrals — Route Board 2.0</title>
+<title>{Referrals} — Route Board 2.0</title>
 <link rel="stylesheet" href="/static/css/app.css">
 </head><body>
 <header class="top"><div class="wrap wrap-wide"></div></header>
@@ -19,8 +19,8 @@
        that created them. Filled by mountFollowups in common.js. -->
   <div id="myFollowups" hidden></div>
   <div class="row-between">
-    <div><h2 class="sec">Referrals</h2></div>
-    <button class="btn blue" id="btnNew">Log a referral</button>
+    <div><h2 class="sec"><span data-t="Referrals">Referrals</span></h2></div>
+    <button class="btn blue" id="btnNew">Log <span data-t="a_referral">a referral</span></button>
   </div>
 
   <!-- What has stopped moving, first. Everything under this is a record;
@@ -32,7 +32,7 @@
 
   <h2 class="sec secgap">Everything logged</h2>
   <div class="filters">
-    <input id="q" type="search" placeholder="Search practice, prescriber or therapy">
+    <input id="q" type="search" placeholder="Search office, contact or product line" data-t-placeholder="Search {office}, {contact} or {product}">
     <select id="fStatus"><option value="">Any status</option></select>
   </div>
   <div id="list"></div>
@@ -42,7 +42,7 @@
        about the program, not a question about today. Managers read the
        sharper version of it under Review. -->
   <details class="foldout secgap" id="loopBox">
-    <summary>How referrals are arriving</summary>
+    <summary>How <span data-t="referrals">referrals</span> are arriving</summary>
     <div id="loop"><p class="sub">Loading…</p></div>
   </details>
 </main>

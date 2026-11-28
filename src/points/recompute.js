@@ -25,6 +25,7 @@
 
 require('dotenv').config();
 const db = require('../db');
+const { words: W } = require('../terms');
 const { closeIfDone } = require('../planned');
 const listeners = require('./listeners');
 const store = require('./store');
@@ -131,7 +132,7 @@ async function run() {
       });
     }
   }
-  say(`  referrals     ${refs.length}`);
+  say(`  ${W().referrals}     ${refs.length}`);
 
   const after = await db.one('SELECT count(*)::int AS n FROM pts_ledger');
   const credited = await db.one(
@@ -140,7 +141,7 @@ async function run() {
        FROM pts_referral_credit`,
   );
   say(`\nledger rows   ${before.n} → ${after.n} (+${after.n - before.n})`);
-  say(`referrals     ${credited.yes} credited, ${credited.no} with nobody to credit`);
+  say(`${W().referrals}     ${credited.yes} credited, ${credited.no} with nobody to credit`);
   return after.n - before.n;
 }
 

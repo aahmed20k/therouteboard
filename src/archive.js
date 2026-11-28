@@ -18,6 +18,7 @@
 // It says so instead, and names the referral.
 
 const db = require('./db');
+const { words: W } = require('./terms');
 
 const KINDS = ['visit', 'call', 'referral', 'route'];
 
@@ -96,7 +97,7 @@ async function recent({ kind = null, limit = 40 } = {}) {
       out.push({
         kind: 'referral',
         id: r.id,
-        label: `Referral — ${r.site}`,
+        label: `${W().Referral} — ${r.site}`,
         detail: [r.therapy, r.status].filter(Boolean).join(' · '),
         at: r.at,
       });
@@ -150,7 +151,7 @@ async function blockedBecause(kind, id) {
     );
     if (ref) {
       return { hard: false,
-        why: `A referral from ${ref.site} is recorded as having followed this visit. `
+        why: `${W().A_referral} from ${ref.site} is recorded as having followed this visit. `
           + 'Archiving it takes away the evidence that the visiting is working.' };
     }
     const live = await db.one(
@@ -169,7 +170,7 @@ async function blockedBecause(kind, id) {
     );
     if (ref) {
       return { hard: false,
-        why: `A referral from ${ref.site} is recorded as having followed this call. `
+        why: `${W().A_referral} from ${ref.site} is recorded as having followed this call. `
           + 'Archiving it takes away the evidence that the calling is working.' };
     }
   }

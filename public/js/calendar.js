@@ -20,12 +20,12 @@ const KINDS = [
   { id: 'meeting', label: 'Meetings', hint: 'a meeting somebody arranged', mine: true },
   { id: 'event', label: 'Events', hint: 'anything else with a date on it', mine: true },
   { id: 'timeoff', label: 'Time off', hint: 'somebody is not working', mine: true },
-  { id: 'booked', label: 'Booked visits', hint: 'a practice expecting somebody, from a call' },
+  { id: 'booked', label: 'Booked visits', hint: `${T.a_office} expecting somebody, from a call` },
   { id: 'route', label: 'Routes', hint: 'a rep driving a zone' },
-  { id: 'calllist', label: 'Call lists', hint: 'a batch of practices due' },
-  { id: 'callback', label: 'Callbacks', hint: 'a practice asked to be rung back' },
+  { id: 'calllist', label: 'Call lists', hint: `a batch of ${T.offices} due` },
+  { id: 'callback', label: 'Callbacks', hint: `${T.a_office} asked to be rung back` },
   { id: 'revisit', label: 'Return visits', hint: 'a rep said they would be back' },
-  { id: 'chase', label: 'Chases', hint: 'a referral somebody is chasing' },
+  { id: 'chase', label: 'Chases', hint: `${T.a_referral} somebody is chasing` },
 ];
 const MINE = new Set(KINDS.filter((k) => k.mine).map((k) => k.id));
 
@@ -419,7 +419,7 @@ function openEntry(entry, day) {
         <select id="enFrom">${timeOptions(e.at || '')}</select></label>
       <label class="f"><span class="eyebrow">Ends</span>
         <select id="enTo">${timeOptions(e.until || '')}</select></label>
-      <label class="f"><span class="eyebrow">Practice <small>optional</small></span>
+      <label class="f"><span class="eyebrow">${T.Office} <small>optional</small></span>
         <select id="enSite"><option value="">—</option>${SITES.map((s) =>
     `<option value="${s.id}"${String(e.site_id) === String(s.id) ? ' selected' : ''}>${
       esc(tidyName(s.name))}</option>`).join('')}</select></label>

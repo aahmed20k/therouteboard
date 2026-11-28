@@ -124,4 +124,10 @@ async function getSetting(key, fallback = null) {
   return row ? row.value : fallback;
 }
 
-module.exports = { pool, query, one, many, tx, getSetting };
+// Product line weights as scoring should see them: the saved overrides, with
+// switched-off lines at zero. See src/lines.js.
+async function getWeights() {
+  return require('./lines').effectiveWeights(await getSetting('therapy_weights', {}));
+}
+
+module.exports = { pool, query, one, many, tx, getSetting, getWeights };

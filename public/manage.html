@@ -51,11 +51,13 @@
 <section class="view" id="v-data">
     <div class="datalayout">
       <nav class="datanav" id="dataNav" aria-label="Settings sections">
-        <button data-data="import" aria-current="true">Provider list</button>
-        <button data-data="therapy">Therapy lines</button>
+        <button data-data="import" aria-current="true" data-t-text="{Contact} list">Contact list</button>
+        <button data-data="therapy" data-t-text="{Products}">Product lines</button>
         <button data-data="cheats">Cheat sheets</button>
         <button data-data="talk">Phone script</button>
-        <button data-data="settings">Settings</button>
+        <button data-data="words">Words &amp; debrief</button>
+        <button data-data="rivals">Competitors</button>
+        <button data-data="settings">Company &amp; routing</button>
         <button data-data="map">Map provider</button>
         <button data-data="danger">Danger zone</button>
       </nav>
@@ -64,7 +66,7 @@
 
       <!-- ---------------------------------------------- provider list --- -->
       <div class="datasec on" id="ds-import">
-        <h3>Provider list</h3>
+        <h3><span data-t="Contact">Contact</span> list</h3>
         <p class="sub">You see what would change before anything is written.</p>
         <div class="card">
           <form id="impForm">
@@ -76,6 +78,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button class="btn ghost" type="submit">Check the file</button>
               <button class="btn blue" type="button" id="impCommit" disabled>Import</button>
+              <button class="link" type="button" id="impSample">No list yet? Try the sample one</button>
             </div>
           </form>
         </div>
@@ -103,7 +106,7 @@
             <span class="sub" id="stCount">Nothing picked</span>
             <button class="btn danger" id="stRetire" disabled>Retire these</button>
           </div>
-          <p class="footnote">Retiring takes a practice out of the routes, the call queue
+          <p class="footnote">Retiring takes <span data-t="a_office">an office</span> out of the routes, the call queue
             and the scoring. It deletes nothing — every visit, call and note stays, and you
             can bring it back from its page at any time.</p>
         </div>
@@ -113,14 +116,12 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <a class="btn ghost" href="/api/export/visits.csv">Visits &amp; debriefs</a>
           <a class="btn ghost" href="/api/export/sites.csv">Sites</a>
-          <a class="btn ghost" href="/api/export/referrals.csv">Referrals</a>
+          <a class="btn ghost" href="/api/export/referrals.csv"><span data-t="Referrals">Referrals</span></a>
         </div>
-      </div>
 
-      <!-- ---------------------------------------------- therapy lines --- -->
-        <h3 class="secgap" id="stagework">Where the practices stand</h3>
-        <p class="sub">Every practice has a stage, from Unknown through to Repeat referrer,
-        and it moves on its own as visits, calls and referrals come in. This works out
+        <h3 class="secgap" id="stagework">Where the <span data-t="offices">offices</span> stand</h3>
+        <p class="sub">Every <span data-t="office">office</span> has a stage, from Unknown through to Repeat referrer,
+        and it moves on its own as visits, calls and <span data-t="referrals">referrals</span> come in. This works out
         where each one already is from the history the app has, so the dashboard is right
         on the first day rather than saying everything is Unknown. Look at the figures
         first; nothing changes until you press the second button.</p>
@@ -133,10 +134,12 @@
           <div id="bfPreview"></div>
           <p class="footnote" id="bfNote"></p>
         </div>
+      </div>
 
+      <!-- ---------------------------------------------- product lines --- -->
       <div class="datasec" id="ds-therapy">
-        <h3>Therapy lines</h3>
-        <p class="sub">What a referral on each line is worth, relative to the others.
+        <h3><span data-t="Products">Product lines</span></h3>
+        <p class="sub">What <span data-t="a_referral">a referral</span> on each line is worth, relative to the others.
         1 is normal; 0 means you are not chasing that line.</p>
         <div class="card">
           <div id="therapyList"><p class="sub">Loading…</p></div>
@@ -147,14 +150,22 @@
           <p class="footnote">Scores and every route built from now on use these. Routes already
           assigned keep the stops they were given.</p>
         </div>
+
+        <h3 class="secgap">Edit the lines</h3>
+        <p class="sub">What each line is called, the other names an import might use for
+          it, which specialties usually buy it, and the products on it.</p>
+        <div class="card">
+          <div id="lineEditor"><p class="sub">Loading…</p></div>
+          <button class="btn ghost" type="button" id="btnLineAdd">Add <span data-t="a_product">a product line</span></button>
+        </div>
       </div>
 
       <!-- ------------------------------------------------- talk track --- -->
       <!-- ----------------------------------------------- cheat sheets --- -->
       <div class="datasec" id="ds-cheats">
         <h3>Cheat sheets</h3>
-        <p class="sub">One per therapy line. A rep standing at a practice sees the
-        sheets for the lines that practice prescribes — and only the ones that are
+        <p class="sub">One per <span data-t="product">product line</span>. A rep standing at <span data-t="a_office">an office</span> sees the
+        sheets for the lines that <span data-t="office">office</span> prescribes — and only the ones that are
         finished. Four answers are needed before a sheet is shown to anybody: how to
         refer, what we need, how long a benefits check takes, and the form to leave
         behind. Until then the rep is told the sheet is not written yet, by name,
@@ -184,17 +195,50 @@
         </details>
       </div>
 
+      <!-- ---------------------------------------------------- words --- -->
+      <div class="datasec" id="ds-words">
+        <h3>Words</h3>
+        <p class="sub">What this app calls the places your reps visit, the people there,
+          what you are hoping they send you, and what you sell. Every screen uses these.</p>
+        <div class="card"><div id="wordsForm"><p class="sub">Loading…</p></div></div>
+
+        <h3 class="secgap">The debrief</h3>
+        <p class="sub">The answers a rep taps after a visit are fixed — the stages and
+          follow-ups act on them — but you can word them your way. Write {office},
+          {contact}, {referral} or {product} and the words above go in.</p>
+        <div class="card"><div id="debriefForm"><p class="sub">Loading…</p></div></div>
+
+        <h3 class="secgap">Your own questions</h3>
+        <p class="sub">Up to ten more questions at the end of the debrief. The answers
+          are kept with the visit; nothing else acts on them.</p>
+        <div class="card"><div id="extraForm"><p class="sub">Loading…</p></div></div>
+      </div>
+
+      <!-- ------------------------------------------------- competitors --- -->
+      <div class="datasec" id="ds-rivals">
+        <h3>Competitors</h3>
+        <p class="sub">Who you are up against. When an imported list says <span data-t="a_office">an office</span>
+          sends its business to one of these, that business counts as winnable and the
+          <span data-t="office">office</span> moves up the list.</p>
+        <div class="card"><div id="rivalsForm"><p class="sub">Loading…</p></div></div>
+      </div>
+
       <!-- --------------------------------------------------- settings --- -->
       <div class="datasec" id="ds-settings">
         <!-- Not decoration. Every route is measured out from here and back, so
              these coordinates set the mileage and drive time on every day the app
              has ever built, as well as where the map opens. -->
-        <h3>Where the pharmacy is</h3>
-        <p class="sub">Every mileage and drive time is measured from this spot. If the
-          marker is not on your building, fix it here.</p>
+        <h3>Home base</h3>
+        <p class="sub">Your company's name, and the place every mileage and drive time is
+          measured from. If the marker is not on your building, fix it here.</p>
         <div class="card">
-          <label class="f"><span class="eyebrow">Name</span>
-            <input id="baseName" type="text" autocomplete="off"></label>
+          <div class="row2">
+            <label class="f"><span class="eyebrow">Company name</span>
+              <input id="baseName" type="text" autocomplete="off"></label>
+            <label class="f"><span class="eyebrow">Short name</span>
+              <input id="baseShort" type="text" autocomplete="off" maxlength="40"
+                placeholder="What people call it"></label>
+          </div>
           <label class="f"><span class="eyebrow">Street address</span>
             <input id="baseAddr" type="text" autocomplete="off"></label>
           <div class="row2">
@@ -227,7 +271,41 @@
           <p class="footnote" id="baseNote">"Find it from the address" asks the US Census
             Bureau's address service, which is free and needs no account. If it puts the
             pin in the wrong place, open the spot in any map, copy the coordinates and
-            type them in — latitude first, longitude second, longitude negative in Ohio.</p>
+            type them in — latitude first, longitude second, longitude negative anywhere in
+            the Americas.</p>
+        </div>
+
+        <h3 class="secgap">Time zone and long days</h3>
+        <p class="sub">"Today" everywhere in the app is today in this time zone, and a
+          day's route is flagged as long past this many miles.</p>
+        <div class="card">
+          <div class="row2">
+            <label class="f"><span class="eyebrow">Time zone</span>
+              <input id="tzZone" type="text" autocomplete="off" list="tzList"
+                placeholder="America/Chicago"></label>
+            <label class="f"><span class="eyebrow">A long day is over (miles)</span>
+              <input id="routeLongDay" type="number" min="20" max="1000" step="5"></label>
+          </div>
+          <datalist id="tzList"></datalist>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn blue" type="button" id="btnTzSave">Save</button>
+          </div>
+          <p class="footnote" id="tzNote"></p>
+        </div>
+
+        <h3 class="secgap">Who to ring for help</h3>
+        <p class="sub">Shown on the Help page, so somebody stuck knows who to call. Make it
+          a number somebody answers.</p>
+        <div class="card">
+          <div class="row2">
+            <label class="f"><span class="eyebrow">Name</span>
+              <input id="supName" type="text" autocomplete="off" maxlength="80"></label>
+            <label class="f"><span class="eyebrow">Role</span>
+              <input id="supRole" type="text" autocomplete="off" maxlength="80"></label>
+          </div>
+          <label class="f"><span class="eyebrow">Phone</span>
+            <input id="supTel" type="tel" autocomplete="off" maxlength="30"></label>
+          <button class="btn blue" type="button" id="btnSupSave">Save</button>
         </div>
 
         <h3 class="secgap">Site coordinates</h3>
@@ -244,37 +322,42 @@
           <p class="footnote" id="geoNote"></p>
         </div>
 
-        <h3 class="secgap">Practice groups</h3>
-        <p class="sub">The handfuls of practices close enough together to park once and
+        <h3 class="secgap"><span data-t="Office">Office</span> groups</h3>
+        <p class="sub">The handfuls of <span data-t="offices">offices</span> close enough together to park once and
         walk. They are what a day is built from, what the map draws as circles, and what
-        a caller is offered when a practice asks when somebody will be nearby. Rebuild
-        after an import adds practices, and after you have settled addresses below.</p>
+        a caller is offered when <span data-t="a_office">an office</span> asks when somebody will be nearby. Rebuild
+        after an import adds <span data-t="offices">offices</span>, and after you have settled addresses below.</p>
         <div class="card">
           <p id="cluState" class="sub">Checking…</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button class="btn blue" type="button" id="btnClusters">Rebuild the groups</button>
-            <label class="eyebrow">How close counts as together
+            <label class="eyebrow">How close counts as together (miles)
               <input id="cluRadius" type="number" min="0.1" max="50" step="0.1"
                 style="width:5.5em"></label>
+            <label class="eyebrow">Most in one group
+              <input id="cluMax" type="number" min="2" max="200" step="1"
+                style="width:5em"></label>
+            <label class="eyebrow">How far a lone one reaches to join (miles)
+              <input id="cluMerge" type="number" min="0" max="100" step="0.5"
+                style="width:5em"></label>
           </div>
           <p class="footnote" id="cluNote"></p>
         </div>
 
 
         <h3 class="secgap" id="addresses">Addresses a rep says are wrong</h3>
-        <p class="sub">Somebody drove there and the practice was not at the address. A
+        <p class="sub">Somebody drove there and the <span data-t="office">office</span> was not at the address. A
         rep's position is not used to correct the pin — standing outside a building says
         where that building is, not whether it is the right one — so these need a person.
-        Fix the address on the practice, then mark the report sorted.</p>
+        Fix the address on the <span data-t="office">office</span>, then mark the report sorted.</p>
         <div id="flagList"></div>
 
         <h3 class="secgap">Addresses against the NPI registry</h3>
-        <p class="sub">The practice list came out of a claims workbook, so some of its
-        addresses are the billing office rather than the front door. NPPES — the public
-        registry behind every NPI — holds the address each prescriber filed with
-        Medicare. It is free and needs no key. Nothing is changed automatically: a
-        difference is a question, because plenty of prescribers file their billing
-        office too.</p>
+        <p class="sub">For US healthcare lists only: where your <span data-t="contacts">contacts</span> have NPIs, the
+        public NPI registry (NPPES) holds the address each one filed. A list built from
+        billing data sometimes has the billing office rather than the front door. Free,
+        no key. Nothing is changed automatically: a difference is a question, because
+        plenty of people file their billing office too. Skip this if your IDs are not NPIs.</p>
         <div class="card">
           <p id="npiState" class="sub">Checking…</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -343,11 +426,11 @@
                 <option value="visit">Visits</option>
                 <option value="call">Calls</option>
                 <option value="route">Routes</option>
-                <option value="referral">Referrals</option>
+                <option value="referral" data-t-text="{Referrals}">Referrals</option>
               </select>
             </div>
             <div class="alist" id="hList"><p class="sub" style="padding:12px">Loading…</p></div>
-            <p class="footnote">A visit or call that a referral is credited to cannot be
+            <p class="footnote">A visit or call that <span data-t="a_referral">a referral</span> is credited to cannot be
               archived — that record is the only evidence the driving and the phoning are
               working. Nor can a day a rep has already started.</p>
           </div>
@@ -443,4 +526,5 @@
 
 <script src="/static/js/common.js"></script>
 <script src="/static/js/manage.js"></script>
+<script src="/static/js/account-settings.js"></script>
 </body></html>

@@ -30,6 +30,7 @@
 // worse than a bad stop.
 
 const db = require('./db');
+const tzone = require('./zone');
 const rules = require('./visitrules');
 
 /**
@@ -42,7 +43,7 @@ const rules = require('./visitrules');
  * @returns {Promise<Map<number, Array<{date,time,at,with,role,note,call_id}>>>}
  */
 async function between(from, to, tz) {
-  const zone = tz || process.env.BUSINESS_TZ || 'America/New_York';
+  const zone = tz || tzone.get();
   let rows = [];
   try {
     rows = await db.many(
@@ -116,7 +117,7 @@ async function onDate(date, tz) {
  * door has lost a morning.
  */
 async function toConfirm(date, tz) {
-  const zone = tz || process.env.BUSINESS_TZ || 'America/New_York';
+  const zone = tz || tzone.get();
   try {
     return await db.many(
       `SELECT c.id AS call_id, c.site_id, s.name, s.city, s.phone,
@@ -175,7 +176,7 @@ async function toConfirm(date, tz) {
  * @returns [{ site_id, name, date, time, call_id, rep, plan_id, zone }]
  */
 async function unrouted(fromDate, days = 14, tz) {
-  const zone = tz || process.env.BUSINESS_TZ || 'America/New_York';
+  const zone = tz || tzone.get();
   try {
     return await db.many(
       `SELECT c.id AS call_id, c.site_id, s.name, s.zone_id, z.name AS zone,

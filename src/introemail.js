@@ -18,19 +18,20 @@
 // templates in.
 
 const scoring = require('./scoring');
+const lines = require('./lines');
 
 // What a blank may be filled from. Kept small on purpose: every one of these
 // has to be something the app genuinely knows, or the email quietly states
 // something untrue about somebody's own business.
 const FIELDS = {
-  practice: 'The practice name',
+  office: 'Their name',
   city: 'Their city',
   contact: 'Who to address it to, when a name is known',
-  specialty: 'What they do, as the provider list has it',
-  therapies: 'The lines their prescribers are on',
-  lead_therapy: 'The single line they prescribe most',
-  holder: 'Who currently gets their infusion business',
-  pharmacy: 'Our own name',
+  specialty: 'What they do, as the contact list has it',
+  therapies: 'The product lines their contacts are on',
+  lead_therapy: 'The single line that matters most there',
+  holder: 'Who currently gets their business',
+  company: 'Our own name',
   address: 'Our address',
   phone: 'Our phone number',
   sender: "The sender's name",
@@ -47,71 +48,46 @@ const SALUTATION = (contact) => (contact ? `Dear ${contact},` : 'Hello,');
  * answer, and the screen refuses to copy an email that still has one in it.
  */
 const DEFAULTS = {
-  subject: 'Infusion referrals — {pharmacy}, here in {city}',
+  subject: 'An introduction — {company}, here in {city}',
   blocks: [
     {
       id: 'open',
       title: 'Open',
-      body: '{salutation}\n\nI am {sender} with {pharmacy}, an independent infusion '
-        + 'pharmacy at {address}. We work with {specialty} practices around {city}, and '
-        + 'I wanted to introduce us in case we can be useful on your infusion referrals.',
+      body: '{salutation}\n\nI am {sender} with {company}, at {address}. We work with '
+        + '{specialty} offices around {city}, and I wanted to introduce us in case we can '
+        + 'be useful.',
     },
     {
       id: 'different',
       title: 'Why us rather than who they use now',
-      body: 'We are local and independent rather than a national chain. The same nurse '
-        + 'goes to the same patient every visit, and the phone is answered by somebody '
-        + 'here. Patients can be infused at home or in our suite, whichever suits a '
-        + 'first dose.',
+      body: 'PLACEHOLDER — one or two sentences on what you do better than the '
+        + 'alternatives. Lead with one thing, not five.',
     },
     {
       id: 'therapy',
       title: 'Their line',
-      // Replaced by the matching therapy block below when there is one.
-      body: 'We take {therapies}.',
+      // Replaced by the matching block below when there is one.
+      body: 'We cover {therapies}.',
     },
     {
       id: 'process',
-      title: 'How to send one',
-      body: 'Sending a referral takes PLACEHOLDER — confirm whether it is the fax or '
-        + 'the portal, and what you need with it. We come back to you with benefits '
-        + 'inside PLACEHOLDER — do not put a number here until it is confirmed.',
+      title: 'How to work with us',
+      body: 'Getting started takes PLACEHOLDER — say how they send something to you and '
+        + 'what you need with it. Do not put a turnaround time here until it is confirmed.',
     },
     {
       id: 'ask',
       title: 'The ask',
-      body: 'Could we be an option on the next appropriate referral? If it is easier, I '
-        + 'can call in for five minutes rather than take up your clinic time — tell me a '
-        + 'day that suits.\n\n{sender}\n{sender_role}, {pharmacy}\n{phone}',
+      body: 'Could we be considered next time? If it is easier, I can call in for five '
+        + 'minutes rather than take up your time — tell me a day that suits.'
+        + '\n\n{sender}\n{sender_role}, {company}\n{phone}',
     },
   ],
-  // One paragraph per line of business, swapped into the therapy block above.
-  // The same idea as the talk track's tagged sections: a GI practice should
-  // not be reading about immunoglobulin.
-  // One per line the app knows about, so a neurology practice is not told
-  // about immunoglobulin. "other" is the fallback where the line is unknown.
+  // One paragraph per product line, swapped into the "therapy" block above,
+  // keyed by the line's code. "other" is the fallback for any line without
+  // its own paragraph, including lines added later.
   therapy_blocks: {
-    ig: 'We do a lot of immunoglobulin — IVIG and SCIG — including the benefits work, '
-      + 'which is usually the slow part. PLACEHOLDER — confirm whether a hand signature '
-      + 'is required on IG orders before saying anything about it.',
-    abx: 'We take IV antibiotics, including first doses that need watching, and can '
-      + 'start PLACEHOLDER — confirm how quickly a discharge referral can start.',
-    tpn: 'We take TPN and enteral nutrition, with the pharmacist here rather than at a '
-      + 'central fill site, so a change to a formula is a phone call rather than a ticket.',
-    neuro: 'We handle the neurology infusions — PLACEHOLDER — name the agents you '
-      + 'actually take. Patients can have them at home or in our suite, which matters '
-      + 'for the ones who should not be driving afterwards.',
-    antiinf: 'We take the anti-inflammatory infusions — PLACEHOLDER — name the agents. '
-      + 'Home or in our suite, and the same nurse each time, which tends to matter on a '
-      + 'long course.',
-    asthma: 'We take the asthma biologics — PLACEHOLDER — name them. For the ones that '
-      + 'can be given at home, that saves your patients a clinic slot every few weeks.',
-    pulm: 'We cover pulmonology infusions — PLACEHOLDER — name the lines. Home infusion '
-      + 'suits patients who find the trip in the hardest part.',
-    alpha1: 'We take Alpha-1 augmentation therapy, weekly at home, with the same nurse '
-      + 'each visit — PLACEHOLDER — confirm which products you carry.',
-    other: 'We take specialty infusions across PLACEHOLDER — list the lines you actually '
-      + 'want named here.',
+    other: 'We cover {lead_therapy} — PLACEHOLDER — name the products you want mentioned.',
   },
 };
 
@@ -120,8 +96,8 @@ function therapyNames(site, weights) {
   const mix = (site && site.therapy_mix) || {};
   const codes = Object.keys(mix)
     .filter((c) => Number((mix[c] || {}).providers || 0) > 0);
-  const names = codes.map((c) => scoring.THERAPY_LABEL[c] || c);
-  if (!names.length) return { names: [], lead: null, text: 'infusion therapies' };
+  const names = codes.map((c) => lines.label(c));
+  if (!names.length) return { names: [], lead: null, text: 'what we offer' };
   const lead = scoring.leadTherapy(site, weights || {});
   const text = names.length === 1 ? names[0]
     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
@@ -142,21 +118,25 @@ function valuesFor({ site, base, sender, weights }) {
     .map((x) => (x && typeof x === 'object' ? { name: x.name, n: Number(x.n) || 0 } : { name: x, n: 0 }))
     .filter((x) => x.name)
     .sort((a, b) => b.n - a.n);
-  return {
-    practice: s.name || 'your practice',
+  const out = {
+    office: s.name || 'your office',
     city: s.city || (b.city || 'the area'),
     contact: s.referral_contact || '',
     specialty: specialties.length ? String(specialties[0].name).toLowerCase() : 'specialty',
     therapies: t.text,
-    lead_therapy: t.lead ? (scoring.THERAPY_LABEL[t.lead.code] || t.lead.code) : t.text,
+    lead_therapy: t.lead ? lines.label(t.lead.code) : t.text,
     holder: s.dom_category && s.dom_category !== 'unknown' ? String(s.dom_category) : '',
-    pharmacy: b.name || 'our pharmacy',
+    company: b.name || 'our company',
     address: b.addr ? [b.addr, b.city].filter(Boolean).join(', ') : '',
     phone: b.phone || 'PLACEHOLDER — the number to ring',
     sender: who.name || '',
     sender_role: who.role || '',
     salutation: SALUTATION(s.referral_contact || ''),
   };
+  // Older templates used these names for the same two blanks.
+  out.practice = out.office;
+  out.pharmacy = out.company;
+  return out;
 }
 
 const BLANK = /\{([a-z_]+)\}/g;
@@ -206,7 +186,7 @@ function build({ site, base, sender, weights, template }) {
   const re = /PLACEHOLDER[^.\n]*/g;
   let m = re.exec(body);
   while (m) { placeholders.push(m[0].trim()); m = re.exec(body); }
-  const empty = Object.keys(values).filter((k) => !String(values[k] || '').trim());
+  const empty = Object.keys(FIELDS).filter((k) => !String(values[k] || '').trim());
 
   return {
     subject,

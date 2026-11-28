@@ -670,7 +670,7 @@ assert "and it knows today" "$(node -e "console.log(require('$PWD/src/clock').to
 CSV=$(curl -s -b "$J/manager.jar" "$BASE/api/export/schedule.csv?from=$SCH_FROM&to=$SCH_TO&user_id=$REPID")
 HEAD=$(echo "$CSV" | head -1)
 assert "the CSV has the columns a person needs" \
-  "Date,Day,Rep,Zone,Stop #,Site,Address,City,ZIP,Phone,Tier,IG prescribers,Best window,Status" "$HEAD"
+  "Date,Day,Rep,Zone,Stop #,Site,Address,City,ZIP,Phone,Tier,Contacts on Immunology,Best window,Status" "$HEAD"
 LINES=$(echo "$CSV" | sed '1d' | grep -c . || true)
 gt "and a row per stop" "$LINES" 50
 echo "$CSV" | sed -n '2p' | grep -qE '^2029-[0-9]{2}-[0-9]{2},(Monday|Tuesday|Wednesday|Thursday|Friday),' \

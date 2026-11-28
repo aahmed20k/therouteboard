@@ -107,7 +107,9 @@ function stamp(html) {
       })
     .replace(/<head>/i, `<head><meta name="build" content="${BUILD}">`
       + (COMMIT ? `<meta name="commit" content="${COMMIT}">` : '')
-      + `<meta name="started" content="${STARTED}">`)
+      + `<meta name="started" content="${STARTED}">`
+      // The account's words and product lines, before any page script runs.
+      + '<script src="/api/account.js"></script>')
     .replace(/<\/body>/i, `${extraTags()}</body>`);
 }
 

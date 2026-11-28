@@ -10,12 +10,15 @@
 
 // What a phone call is supposed to establish. Each of these shows on the queue
 // card as a thing to ask, and disappears once it is answered.
+const zone = require('./zone');
+const { words: W } = require('./terms');
+
 const NEEDS = {
-  name:    'Confirm the practice name',
-  contact: 'Who handles referrals',
+  get name() { return `Confirm the ${W().office} name`; },
+  get contact() { return `Who handles ${W().referrals}`; },
   policy:  'Do they see reps',
   window:  'Best day and time',
-  days:    'Which days the prescriber is in',
+  get days() { return `Which days the ${W().contact} is in`; },
   phone:   'A working number',
 };
 
@@ -124,10 +127,24 @@ function dayDiff(from, to) {
  * the hours between evening here and midnight in London. A value that is
  * already a plain date has no timezone to convert and is passed through.
  */
-const DAY_FMT = new Intl.DateTimeFormat('en-CA', {
-  timeZone: process.env.BUSINESS_TZ || 'America/New_York',
-  year: 'numeric', month: '2-digit', day: '2-digit',
-});
+// Built per zone and kept, so a manager changing the time zone takes effect
+// without a restart. zone.get() names a zone; it never reads the clock.
+const fmtCache = new Map();
+function fmtFor(kind) {
+  const tz = zone.get();
+  const key = `${kind}|${tz}`;
+  if (!fmtCache.has(key)) {
+    fmtCache.set(key, kind === 'day'
+      ? new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone.get(), year: 'numeric', month: '2-digit', day: '2-digit',
+      })
+      : new Intl.DateTimeFormat('en-US', {
+        timeZone: zone.get(), hour: 'numeric', minute: '2-digit',
+      }));
+  }
+  return fmtCache.get(key);
+}
+const DAY_FMT = { format: (d) => fmtFor('day').format(d) };
 
 function asDay(v) {
   if (!v) return null;
@@ -148,10 +165,7 @@ const hasText = (v) => typeof v === 'string' && v.trim().length > 0;
  * call back set for half past one must not read as half past six to a server
  * in London.
  */
-const CLOCK_FMT = new Intl.DateTimeFormat('en-US', {
-  timeZone: process.env.BUSINESS_TZ || 'America/New_York',
-  hour: 'numeric', minute: '2-digit',
-});
+const CLOCK_FMT = { format: (d) => fmtFor('clock').format(d) };
 
 function clockLabel(v) {
   if (v == null) return null;
@@ -509,7 +523,7 @@ function intelLine(site) {
   if (hasText(site.best_window)) bits.push(site.best_window.trim());
   const days = Array.isArray(site.provider_days) ? site.provider_days : [];
   if (days.length) {
-    bits.push(`Prescriber in ${days.map((d) => DAY_LABEL[d] || d).join(', ')}`);
+    bits.push(`${W().Contact} in ${days.map((d) => DAY_LABEL[d] || d).join(', ')}`);
   }
   if (!bits.length) return null;
   return bits.join(' · ');

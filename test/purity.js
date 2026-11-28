@@ -51,12 +51,14 @@ for (const f of ['callqueue.js', 'visitrules.js']) {
     (body.match(DB) || [''])[0]);
 }
 
-// callqueue reads BUSINESS_TZ, which is a zone NAME used to format a date it
-// was handed. That is configuration, not a clock: same input, same output,
-// whatever time it is. Worth stating so nobody "fixes" it into a clock.
-yes('callqueue uses BUSINESS_TZ only to name a zone',
-  /timeZone:\s*process\.env\.BUSINESS_TZ/.test(read('callqueue.js'))
-  && !CLOCK.test(strip(read('callqueue.js'))));
+// callqueue reads the account's time zone, which is a zone NAME used to
+// format a date it was handed. That is configuration, not a clock: same
+// input, same output, whatever time it is. Worth stating so nobody "fixes" it
+// into a clock.
+yes('callqueue uses the time zone only to name a zone',
+  /timeZone:\s*zone\.get\(\)/.test(read('callqueue.js'))
+  && !CLOCK.test(strip(read('callqueue.js')))
+  && !CLOCK.test(strip(read('zone.js'))) && !DB.test(strip(read('zone.js'))));
 
 // ---- and everything they can reach ----------------------------------------
 //

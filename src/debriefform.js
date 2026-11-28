@@ -12,6 +12,8 @@
 //
 // Pure data. No database, no clock, nothing to require.
 
+const { words: W } = require('./terms');
+
 // What the four buttons on the form send, plus the closed door.
 const MET_WHO = ['prescriber', 'coordinator', 'office_manager', 'front_desk', 'nobody'];
 const WENT = ['good', 'ok', 'poor'];
@@ -95,7 +97,7 @@ const BOOKED_KIND_LABEL = {
   revisit: 'Follow-up visit',
   lunch: 'Lunch-and-learn',
   in_service: 'In-service',
-  meeting: 'Meeting with the prescriber',
+  get meeting() { return `Meeting with the ${W().contact}`; },
 };
 
 // Why the visit did not move the practice along. Only asked when the rep's

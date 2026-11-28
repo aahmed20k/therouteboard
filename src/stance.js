@@ -25,6 +25,8 @@
 //
 // Pure: no database and no clock. The caller passes today.
 
+const { words: W } = require('./terms');
+
 const STANCES = {
   has_patient: {
     label: 'They have a patient for us',
@@ -92,7 +94,7 @@ function effectsOf(stance, opts = {}) {
 // collects that option by accident, and this one has consequences.
 const QUESTION = {
   key: 'practice_stance',
-  label: 'Where does this practice stand?',
+  get label() { return `Where does this ${W().office} stand?`; },
   type: 'choice',
   required: true,
   placeholder: 'Pick the closest one',

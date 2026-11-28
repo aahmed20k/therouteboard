@@ -80,7 +80,7 @@ assert "and the database agrees" "20" \
 assert "the caller is told once, not twenty times" "1" \
   "$($PSQL "select count(*) from notifications where user_id = $CALLER")"
 assert "and the notice names the number" "t" \
-  "$($PSQL "select title like '%20 practices%' from notifications where user_id = $CALLER limit 1")"
+  "$($PSQL "select title like '%20 offices%' from notifications where user_id = $CALLER limit 1")"
 assert "carrying the manager's note" "t" \
   "$($PSQL "select body like '%Before Friday%' from notifications where user_id = $CALLER limit 1")"
 
@@ -185,14 +185,18 @@ check "a manager can too, to see what their staff see" 200 "$code"
 code=$(curl -s -o "$J/out" -w '%{http_code}' "$BASE/help")
 check "but a stranger cannot" 302 "$code"
 
-curl -s -o "$J/help" "$BASE/static/js/help.js"
+# Who to ring comes with the page, set under Manage, not from a request the
+# broken app might not be able to make.
+curl -s -b "$J/caller.jar" -o "$J/help" "$BASE/api/account.js"
 assert "it ends at the owner by name" "true" "$(has "$J/help" "Olive Owner")"
 assert "with a number that can be dialed" "true" "$(has "$J/help" "555-0100")"
-# The number is the point of the page, so it must not depend on the database
-# being reachable — the app being broken is why somebody is reading it.
-assert "hard-coded, so it works when nothing else does" "true" \
-  "$(has "$J/help" "const OWNER")"
-assert "and it hands over the error code to quote" "true" "$(has "$J/help" "recentRefs")"
+# The number is the point of the page, so it must not depend on a request
+# the broken app might fail: it arrives with the page itself, served from
+# memory, and the card is drawn without asking the server for anything.
+curl -s -o "$J/helpjs" "$BASE/static/js/help.js"
+assert "drawn from what came with the page" "true" \
+  "$(has "$J/helpjs" "const OWNER")"
+assert "and it hands over the error code to quote" "true" "$(has "$J/helpjs" "recentRefs")"
 
 # The tab itself: the three working roles get it, the two who run the place
 # get the Health tab instead.

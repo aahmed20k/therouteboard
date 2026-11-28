@@ -29,6 +29,8 @@
 // the therapy line, never a person.
 
 const db = require('./db');
+const { words: W } = require('./terms');
+const tzone = require('./zone');
 // The business day, not Postgres's current_date. The database session runs in
 // UTC, so current_date is already tomorrow for the last few hours of every
 // working day — which is exactly when somebody is looking at this screen
@@ -121,7 +123,7 @@ async function list(opts = {}) {
     [today]
   );
   for (const r of refs) {
-    const where = r.site_name || 'a practice we do not have';
+    const where = r.site_name || `${W().a_office} we do not have`;
     const line = r.therapy ? ` · ${r.therapy}` : '';
     if (r.chase_by && Number(r.chase_days) > over) {
       items.push({
@@ -242,7 +244,7 @@ async function list(opts = {}) {
           days: since,
           owner: 'manager',
           why: `Said they had a patient for us ${plural(since, 'day', 'days')} ago `
-            + 'and no referral has come in since',
+            + `and no ${W().referral} has come in since`,
           link: `/sites?q=${encodeURIComponent(s.name)}`,
         });
         continue;
@@ -529,14 +531,14 @@ const HOUR = 8;
 let timer = null;
 
 function businessHour(tz) {
-  const zone = tz || process.env.BUSINESS_TZ || 'America/New_York';
+  const zone = tz || tzone.get();
   return Number(new Intl.DateTimeFormat('en-GB', {
     timeZone: zone, hour: '2-digit', hour12: false,
   }).format(new Date()));
 }
 
 function businessDay(tz) {
-  const zone = tz || process.env.BUSINESS_TZ || 'America/New_York';
+  const zone = tz || tzone.get();
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(new Date());

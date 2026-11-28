@@ -61,6 +61,8 @@
 // with a dozen locked behind a health system contract, which is the whole
 // point of knowing who holds the business.
 const routeplan = require('./routeplan');
+const terms = require('./terms');
+const { words: W } = terms;
 
 const HOLDER_FACTOR = {
   supplier: 1.00,
@@ -71,13 +73,9 @@ const HOLDER_FACTOR = {
   unknown: 0.30,
 };
 
-const SUPPLIER_RE = /RIVAL (ALPHA|BRAVO|CHARLIE|DELTA|ECHO|FOXTROT|GOLF|HOTEL|INDIA|JULIET|KILO|LIMA|MIKE|NOVEMBER)|INFUSION|PHARMAC|HOME ?CARE|HOMECARE|SPECIALTY RX/;
-const HOSPITAL_RE = /HOSPITAL|MEDICAL CENTER|HEALTH SYSTEM|REGIONAL MEDICAL|CHILDREN'?S|VAMC|CLINIC FOUNDATION/;
-const OURS_RE = /ACME FIELD/;
-
-const flat = (s) => String(s == null ? '' : s)
-  .toUpperCase().replace(/\[[0-9]+\]/g, '')
-  .replace(/[^A-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+const orgs = require('./orgs');
+const lines = require('./lines');
+const flat = orgs.flat;
 
 /**
  * Grade one destination. `here` is the practice we are looking at — if the
@@ -86,11 +84,11 @@ const flat = (s) => String(s == null ? '' : s)
 function holderClass(org, here) {
   const o = flat(org);
   if (!o) return 'unknown';
-  if (OURS_RE.test(o)) return 'ours';
-  if (SUPPLIER_RE.test(o)) return 'supplier';
+  if (orgs.isOurs(o)) return 'ours';
+  if (orgs.isCompetitor(o)) return 'supplier';
   const h = flat(here);
   if (h && h.length > 4 && (o === h || o.includes(h) || h.includes(o))) return 'own_practice';
-  if (HOSPITAL_RE.test(o)) return 'hospital';
+  if (orgs.isHospital(o)) return 'hospital';
   return 'other_practice';
 }
 
@@ -294,12 +292,11 @@ function whyNow(site) {
 
 // What a line is called when the rep reads it. Codes come from the therapies
 // table; these are the short forms that fit in a sentence.
-const THERAPY_LABEL = {
-  ig: 'IG', antiinf: 'anti-inflammatory', tpn: 'TPN', abx: 'IV antibiotic',
-  asthma: 'asthma biologic', pulm: 'pulmonology', alpha1: 'Alpha-1',
-  neuro: 'neurology infusion',
-};
-const label = (code) => THERAPY_LABEL[code] || code;
+// The word for each line in a sentence, read live from the product lines.
+const THERAPY_LABEL = new Proxy({}, {
+  get: (_, code) => (typeof code === 'string' && lines.find(code) ? lines.label(code) : undefined),
+});
+const label = (code) => lines.label(code);
 
 // The lines at this practice that are actually being chased, biggest first.
 //
@@ -349,7 +346,7 @@ function opportunityLine(site, weights) {
     const one = lines.length === 1;
     const named = lines.map(([code, m]) => {
       const cl = Number(m.claims || 0);
-      const noun = one ? ` prescriber${m.providers === 1 ? '' : 's'}` : '';
+      const noun = one ? ` ${W().contact}${m.providers === 1 ? '' : 's'}` : '';
       return `${m.providers} ${label(code)}${noun}${cl ? ` (${cl.toLocaleString('en-US')} claims)` : ''}`;
     }).join(', ');
     // Counted over the same lines that were just named, so the two halves of
@@ -367,9 +364,9 @@ function opportunityLine(site, weights) {
   const nSplit = Number(site.n_split || 0);
   if (!nIg) return 'Nothing we provide is prescribed here, on the lists we hold';
   if (!nSplit) {
-    return `${nIg} IG prescriber${nIg === 1 ? '' : 's'}, all sending 100% elsewhere${who}`;
+    return `${terms.count(nIg, 'contact')} on ${label(lines.primary())}, all sending 100% elsewhere${who}`;
   }
-  return `${nSplit} of ${nIg} IG prescriber${nIg === 1 ? '' : 's'} already split their business${who}`;
+  return `${nSplit} of ${terms.count(nIg, 'contact')} on ${label(lines.primary())} already split their business${who}`;
 }
 
 // Which line to open the conversation with here, if any.
@@ -379,10 +376,10 @@ function leadTherapy(site, weights) {
 }
 
 const PITCH = {
-  rival: 'Head-to-head with a home-infusion competitor. Win on service: ask what went wrong on their last referral, then commit to a benefits-investigation turnaround and first-dose nursing.',
-  hospital: 'Currently infusing at a hospital site. This is a cost and site-of-care argument, not a relationship one — bring the out-of-pocket comparison and check the payer\'s site-of-care policy.',
-  practice: 'In-office or buy-and-bill. Hardest to move, since the practice earns margin on the drug. Usually only opens on payer pressure or when they hit chair capacity.',
-  unknown: 'No destination on file. First job is finding out where these scripts actually go.',
+  get rival() { return `Up against a competitor. Win on service: ask what went wrong on their last ${W().referral}, then commit to something you can actually deliver.`; },
+  hospital: 'A hospital or health system holds it. Usually a contract rather than a conversation — find out what would let them send some of it elsewhere.',
+  get practice() { return `They do it in-house. Hardest to move; it usually opens only when the ${W().office} runs out of capacity or something forces it out.`; },
+  unknown: 'No destination on file. First job is finding out who gets their business now.',
 };
 
 function pitch(site, weights) {

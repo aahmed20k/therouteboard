@@ -22,6 +22,7 @@
 // condition is checked for real.
 
 const db = require('../db');
+const { words: W } = require('../terms');
 const { businessTz } = require('../clock');
 const { MET_TO_ROLE } = require('../debriefform');
 const rules = require('./rules');
@@ -124,7 +125,7 @@ async function forVisit(visitId, metWho, opts = {}) {
     });
     if (met.awards.length) {
       if (await deskAlreadyPaid(v.site_id, day)) {
-        skipped.push('Decision-maker met — already paid at this practice in the last 30 days');
+        skipped.push(`Decision-maker met — already paid at this ${W().office} in the last 30 days`);
       } else {
         await add('decision_maker_met', all.decision_maker_met);
       }
@@ -182,7 +183,7 @@ async function forReferral(siteId, date) {
       user_id: credit.user_id,
       name: who ? who.name : null,
       days_after: credit.days_after,
-      label: r && r.active ? (r.label || 'Referral credited') : null,
+      label: r && r.active ? (r.label || `${W().Referral} credited`) : null,
       points: r && r.active ? Number(r.points) || 0 : 0,
     },
     why: null,

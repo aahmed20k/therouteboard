@@ -130,7 +130,7 @@ const eqq = (m, got, want) =>
     psql1(`select status from visits where id = ${enc}`), 'in_progress');
 
   // ---- the points line ----------------------------------------------------
-  await page.click('[data-choice="met_who"] .out:has-text("Prescriber")');
+  await page.click('[data-choice="met_who"] .out:has-text("Contact on our list")');
   await page.waitForTimeout(400);
   const btn = (await page.locator('#dDone').textContent()).trim();
   yes('the button says what it will earn', /\+\d+ pts/.test(btn), btn);

@@ -14,10 +14,13 @@
 // Rolling windows like `current_date - 90` are fine: they are approximate
 // ranges, not an exact day, and being a few hours off does not change anything.
 
-const DEFAULT_TZ = 'America/New_York';
+const zone = require('./zone');
 
+const DEFAULT_TZ = zone.DEFAULT_ZONE;
+
+// The account's zone if a manager has set one, else BUSINESS_TZ. See zone.js.
 function businessTz() {
-  return process.env.BUSINESS_TZ || DEFAULT_TZ;
+  return zone.get();
 }
 
 // en-CA formats as YYYY-MM-DD, which is what a DATE column wants.
@@ -28,7 +31,7 @@ function todayIn(tz = businessTz()) {
     }).format(new Date());
   } catch (e) {
     // an unknown timezone should not take the app down
-    console.error(`Unknown BUSINESS_TZ "${tz}", falling back to ${DEFAULT_TZ}`);
+    console.error(`Unknown time zone "${tz}", falling back to ${DEFAULT_TZ}`);
     return new Intl.DateTimeFormat('en-CA', {
       timeZone: DEFAULT_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
     }).format(new Date());

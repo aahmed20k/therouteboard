@@ -191,7 +191,7 @@ const ledger = (visitId) => psql(
     eqq('and totals what the ledger will write', p.body.total, 20);
     eqq('itemised, in the words of the rules',
       (p.body.bits || []).map((b) => `${b.label}+${b.points}`).join(' '),
-      'Verified visit+5 Tier A practice+5 Decision-maker met+10');
+      'Verified visit+5 Tier A office+5 Decision-maker met+10');
 
     const d = await rep('GET', `/api/points/preview/visit/${id}?met_who=front_desk`);
     eqq('the front desk previews lower', d.body.total, 10);

@@ -311,7 +311,7 @@ assert "none of them were written" "0" \
   "$($PSQL "select count(*) from messages where conversation_id = $CONV
              and (body like '%1961%' or body like '%123-45%' or body like '%4482910%')")"
 # And the things that belong here go through untouched.
-code=$(as rep POST "/api/chat/$CONV" '{"body":"Call the back line on (513) 555-0142, visited 03/14/2026, NPI 1245319599"}')
+code=$(as rep POST "/api/chat/$CONV" '{"body":"Call the back line on (513) 555-0142, visited 03/14/2026, NPI 1245319590"}')
 check "a number, a date and an NPI are fine" 201 "$code"
 
 echo

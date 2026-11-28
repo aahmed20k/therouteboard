@@ -26,6 +26,7 @@
 //    a worse problem than a prescriber nobody visits.
 
 const nophi = require('./nophi');
+const { words: W } = require('./terms');
 
 class BadInput extends Error {
   constructor(message) { super(message); this.status = 400; }
@@ -51,9 +52,9 @@ function text(v, max) {
 // and the phone number are facts the file is simply wrong about, so a
 // correction has to survive the next file that is wrong in the same way.
 const SITE_FIELDS = {
-  name:        { owns: true,  read: (v) => { const s = text(v, 120); if (!s) throw bad('A practice needs a name.'); return s; } },
+  name:        { owns: true,  read: (v) => { const s = text(v, 120); if (!s) throw bad(`${W().A_office} needs a name.`); return s; } },
   phone:       { owns: true,  read: (v) => text(v, 40) },
-  addr:        { owns: true,  read: (v) => { const s = text(v, 160); if (!s) throw bad('A practice needs a street address.'); return s; } },
+  addr:        { owns: true,  read: (v) => { const s = text(v, 160); if (!s) throw bad(`${W().A_office} needs a street address.`); return s; } },
   city:        { owns: true,  read: (v) => text(v, 80) },
   // Both of these check the whole value before trimming it to length, or
   // "ohi" slices down to a perfectly valid "oh" and a typo is stored as a
@@ -96,7 +97,7 @@ function coord(v, label, limit) {
 // data. Who the person is and whether they still work there is what somebody
 // standing in the office actually knows.
 const PROVIDER_FIELDS = {
-  name:         { read: (v) => { const s = text(v, 120); if (!s) throw bad('A prescriber needs a name.'); return s; } },
+  name:         { read: (v) => { const s = text(v, 120); if (!s) throw bad(`${W().A_contact} needs a name.`); return s; } },
   credential:   { read: (v) => text(v, 40) },
   specialty:    { read: (v) => text(v, 80) },
   subspecialty: { read: (v) => text(v, 80) },

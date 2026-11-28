@@ -84,7 +84,7 @@ function fromReferrals(rows) {
           tone: over > 0 ? 'over' : 'warn',
           what: over > 0 ? `Chase ${plural(over, 'day')} overdue`
             : over === 0 ? 'Chase it today' : `Chase in ${plural(-over, 'day')}`,
-          who: r.site_name || 'a practice we do not have',
+          who: r.site_name || `${T.a_office} we do not have`,
           why: r.status_reason || 'waiting on missing information',
           act: `<button class="btn ghost sm" data-move="${r.id}" data-from="${esc(r.status)}">Move it on</button>`,
         });
@@ -98,7 +98,7 @@ function fromReferrals(rows) {
           sort: 200 - age,
           tone: 'warn',
           what: `Sat in received for ${plural(age, 'day')}`,
-          who: r.site_name || 'a practice we do not have',
+          who: r.site_name || `${T.a_office} we do not have`,
           why: r.therapy ? `${spellTherapy(r.therapy)} · nothing has moved it on`
             : 'nothing has moved it on',
           act: `<button class="btn ghost sm" data-move="${r.id}" data-from="${esc(r.status)}">Move it on</button>`,
@@ -127,10 +127,10 @@ async function buildNeeds(rows) {
     NEEDS.push({
       sort: 300 - age,
       tone: age >= 14 ? 'over' : 'warn',
-      what: `Promised a referral ${plural(age, 'day')} ago`,
+      what: `Promised ${T.a_referral} ${plural(age, 'day')} ago`,
       who: tidyName(s.name),
       why: `A rep was told they had someone to send${s.city ? ` · ${s.city}` : ''}`,
-      act: '<button class="btn ghost sm" data-lognew>Log the referral</button>',
+      act: `<button class="btn ghost sm" data-lognew>Log the ${T.referral}</button>`,
     });
   }
 }
@@ -140,7 +140,7 @@ function renderNeeds() {
   if (!el) return;
   if (!NEEDS.length) {
     setHTML(el, `<div class="needs is-clear"><p>✓ Nothing is waiting on you —
-      every referral has a next step and nothing promised is overdue.</p></div>`);
+      every ${T.referral} has a next step and nothing promised is overdue.</p></div>`);
     return;
   }
   const rows = NEEDS.sort((a, b) => a.sort - b.sort).slice(0, 12);
@@ -208,7 +208,7 @@ function renderList() {
       .toLowerCase().includes(q)));
 
   if (!ROWS.length) {
-    setHTML(el, '<div class="empty"><p>Nothing logged yet. Every referral recorded here feeds '
+    setHTML(el, `<div class="empty"><p>Nothing logged yet. Every ${T.referral} recorded here feeds `
       + 'the attribution report, which is what tells you whether field visits are actually working.</p></div>');
     return;
   }
@@ -223,7 +223,7 @@ function renderList() {
 
   const page = rows.slice(0, SHOWN);
   setHTML(el, `<table class="grid cards"><thead><tr>
-    <th>Received</th><th>From</th>${anyPrescriber ? '<th>Prescriber</th>' : ''}<th>Therapy</th>
+    <th>Received</th><th>From</th>${anyPrescriber ? '<th>Prescriber</th>' : ''}<th>${T.Product}</th>
     <th>What came before it</th><th>Status</th><th></th>
     </tr></thead><tbody>${page.map((r) => `<tr>
       <td data-label="Received">${fmtDate(r.received_date)}</td>
@@ -248,7 +248,7 @@ async function loadLoop(){
   if (!el) return;
   const s = await api.get('/api/referrals/summary?days=90');
   if (!s.referrals) {
-    setHTML(el, `<div class="empty"><p>Once referrals are logged here, this is where
+    setHTML(el, `<div class="empty"><p>Once ${T.referrals} are logged here, this is where
       you find out whether the visits and the calls had anything to do with them.</p></div>`);
     return;
   }
@@ -264,7 +264,7 @@ async function loadLoop(){
       <div><b>${s.referrals}</b><span class="eyebrow">in the last 90 days</span></div>
       <div><b>${pct}%</b><span class="eyebrow">came after a visit or call</span></div>
       <div><b>${s.avg_days == null ? '—' : s.avg_days}</b><span class="eyebrow">days after, on average</span></div>
-      <div><b>${s.practices}</b><span class="eyebrow">practices referring</span></div>
+      <div><b>${s.practices}</b><span class="eyebrow">${T.offices} referring</span></div>
     </div>
     <div class="alist" style="margin-top:12px">
       ${bar('Came in after a rep visited', s.after_a_visit, 'done')}
@@ -276,8 +276,8 @@ async function loadLoop(){
       it usually means somebody refers for reasons the field program has nothing to do
       with, which is exactly what you want to find out before hiring another rep.</p>` : ''}
     ${s.not_looked_at ? `<p class="footnote">${s.not_looked_at} have not been looked at yet.</p>` : ''}
-    <p class="footnote">This is what happened before each referral, not proof of what
-      caused it. A referral a few days after a visit probably followed it; one two months
+    <p class="footnote">This is what happened before each ${T.referral}, not proof of what
+      caused it. ${T.A_referral} a few days after a visit probably followed it; one two months
       later may well have come anyway.</p>`);
 }
 
@@ -396,10 +396,10 @@ async function showPreceding(siteId, date) {
         : t.days_after === 1 ? 'the day before'
           : `${t.days_after} days before`}.</p>
        <p class="footnote">That is the sequence, not a conclusion about why
-         the referral came.</p>`
-    : `<p class="sub">Nothing at this practice in the last ${
+         the ${T.referral} came.</p>`
+    : `<p class="sub">Nothing at this ${T.office} in the last ${
       d.window_days} days.</p>
-       <p class="footnote">Worth knowing: a referral with nothing before it
+       <p class="footnote">Worth knowing: ${T.a_referral} with nothing before it
          usually means somebody is referring for reasons that have nothing
          to do with the field program.</p>`}`);
   box.hidden = false;
@@ -413,20 +413,20 @@ async function showPreceding(siteId, date) {
 }
 
 function openNew(){
-  openSheet(`<div class="eyebrow">New referral</div><h3>Log a referral</h3>
-    <p class="sub">Search the prescriber by name or NPI. The site fills in automatically.</p>
-    <label class="f"><span class="eyebrow">Prescriber</span>
+  openSheet(`<div class="eyebrow">New ${T.referral}</div><h3>Log ${T.a_referral}</h3>
+    <p class="sub">Search the ${T.contact} by name or NPI. The site fills in automatically.</p>
+    <label class="f"><span class="eyebrow">${T.Contact}</span>
       <input id="rSearch" placeholder="Start typing a name or NPI" autocomplete="off"></label>
     <div id="rHits"></div>
     <div id="rChosen"></div>
     <!-- The referral that matters most is the one from somewhere nobody has
          been. Before this it could not be logged at all. -->
     <p class="footnote" style="margin:-4px 0 10px">
-      Not in the list? <button class="link" type="button" id="rNewToggle">Add the practice</button></p>
+      Not in the list? <button class="link" type="button" id="rNewToggle">Add the ${T.office}</button></p>
     <div id="rNew" hidden>
       <div class="row2">
-        <label class="f"><span class="eyebrow">Practice name</span>
-          <input id="nsName" placeholder="As it is written on the referral"></label>
+        <label class="f"><span class="eyebrow">${T.Office} name</span>
+          <input id="nsName" placeholder="As it is written on the ${T.referral}"></label>
         <label class="f"><span class="eyebrow">Phone</span>
           <input id="nsPhone" placeholder="Optional"></label>
       </div>
@@ -436,20 +436,20 @@ function openNew(){
         <label class="f"><span class="eyebrow">City</span><input id="nsCity"></label>
         <label class="f"><span class="eyebrow">ZIP</span><input id="nsZip" inputmode="numeric"></label>
       </div>
-      <p class="footnote">If this address is already in the book the referral goes to
-        that practice instead, so typing it twice is safe.</p>
+      <p class="footnote">If this address is already in the book the ${T.referral} goes to
+        that ${T.office} instead, so typing it twice is safe.</p>
     </div>
     <label class="f"><span class="eyebrow">Date received</span>
       <input id="rDate" type="date" value="${todayBiz()}"></label>
-    <label class="f"><span class="eyebrow">Therapy</span>
-      <input id="rTherapy" list="thList" placeholder="e.g. Immunoglobulin (IV)"></label>
+    <label class="f"><span class="eyebrow">${T.Product}</span>
+      <input id="rTherapy" list="thList" placeholder="e.g. ${esc(LINES.length ? LINES[0].name : '')}"></label>
     <datalist id="thList">
       <option value="Immunoglobulin (IV)"></option><option value="Immunoglobulin (subcutaneous)"></option>
       <option value="IV antibiotic"></option><option value="TPN (nutrition)"></option>
       <option value="Enteral nutrition"></option><option value="Other"></option></datalist>
     <label class="f"><span class="eyebrow">Status</span><select id="rStatus">
       <option value="received">Received</option><option value="accepted">Accepted</option>
-      <option value="started">Started on therapy</option><option value="declined">Declined</option>
+      <option value="started">Started on ${T.product}</option><option value="declined">Declined</option>
     </select></label>
     <label class="f"><span class="eyebrow">Note</span>
       <textarea id="rNote" placeholder="Anything useful about the source. No patient details."></textarea></label>
@@ -460,7 +460,7 @@ function openNew(){
     <div id="rBefore" class="card beforebox" hidden></div>
     <div id="ext-intake-credit" hidden></div>
     <div class="sheet-actions"><button class="btn ghost" id="rCancel">Cancel</button>
-      <button class="btn blue" id="rGo" disabled>Log referral</button></div>`);
+      <button class="btn blue" id="rGo" disabled>Log ${T.referral}</button></div>`);
 
   let chosen = null;
   const search = document.getElementById('rSearch');
@@ -478,7 +478,7 @@ function openNew(){
               <b>${esc(h.name)}</b>${h.credential ? ', ' + esc(h.credential) : ''}
               <small style="display:block;color:var(--muted)">${esc(h.subspecialty || h.specialty || '')} · ${esc(h.site_name)}</small>
             </button></li>`).join('')}</ul>`
-        : '<p class="sub">No prescriber matches that.</p>');
+        : `<p class="sub">No ${T.contact} matches that.</p>`);
     }, 220);
   });
 
@@ -549,7 +549,7 @@ function openNew(){
       // The moment the loop is worth having: say straight away what had been
       // going on at that practice beforehand.
       if (saved.site_created) {
-        toast('Logged, and the practice was added. Your manager has been told.');
+        toast(`Logged, and the ${T.office} was added. Your manager has been told.`);
         return;
       }
       const f = saved.followed;

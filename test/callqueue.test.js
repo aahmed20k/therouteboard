@@ -159,7 +159,7 @@ console.log('\n=== the line a rep reads ===');
       referral_contact: 'Dana', referral_contact_role: 'coordinator',
       visit_policy: 'appointment', best_window: 'Tue/Thu 9-11a', provider_days: ['tue', 'thu'],
     })),
-    'Ask for Dana, coordinator · Appointment only · Tue/Thu 9-11a · Prescriber in Tue, Thu');
+    'Ask for Dana, coordinator · Appointment only · Tue/Thu 9-11a · Contact in Tue, Thu');
   eq('a closed door says so',
     q.intelLine(site({ visit_policy: 'no_reps' })), 'Does not see reps');
   eq('walk-ins need no warning', q.intelLine(site({ visit_policy: 'walk_in' })), 'null');

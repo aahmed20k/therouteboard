@@ -80,6 +80,18 @@ const rnd = () => {
   return seed / 2147483648;
 };
 const pick = (a) => a[Math.floor(rnd() * a.length)];
+
+// The NPI check: Luhn over the prefix 80840 and the ten digits.
+function npiValid(n) {
+  const s = `80840${n}`;
+  let tot = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    let d = Number(s[s.length - 1 - i]);
+    if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+    tot += d;
+  }
+  return tot % 10 === 0;
+}
 const between = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
 
 function build({ practices = 240, providers = 790 } = {}) {
@@ -126,6 +138,9 @@ function build({ practices = 240, providers = 790 } = {}) {
     // the therapy filter something to hide.
     const [spec, sub] = rnd() < 0.75 ? pick(ON_LINE) : pick(OFF_LINE);
     npi += between(1, 97);
+    // Never a number that could be somebody's real NPI: a real one carries a
+    // Luhn check digit, so step past any that would pass the check.
+    while (npiValid(npi)) npi += 1;
     rows.push({
       Account: site.account,
       Rndrng_NPI: npi,

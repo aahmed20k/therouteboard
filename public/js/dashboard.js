@@ -110,7 +110,7 @@ async function draw() {
     `${plural(cov.sites, 'active site')}`,
     `${cov.tier_a} tier A`,
     `${cov.confirmed} confirmed by phone`,
-    cov.leads ? `${plural(cov.leads, 'practice')} worth a visit` : null,
+    cov.leads ? `${countOf(cov.leads, 'office')} worth a visit` : null,
   ].filter(Boolean).join(' · '));
 
   const days = (d.series || []).map((r) => r.day);
@@ -150,7 +150,7 @@ async function draw() {
 // before the navigation it is sitting on top of.
 async function liftAssignment(siteIds, owner, btn) {
   const n = siteIds.length;
-  const what = n === 1 ? 'this practice' : `all ${n} of these practices`;
+  const what = n === 1 ? `this ${T.office}` : `all ${n} of these ${T.offices}`;
   if (!confirm(`Take ${what} off ${owner}'s call list?`
     + ' They go back in the pool for anybody to pick up, and nothing about them is lost.')) return;
   btn.disabled = true;
@@ -272,7 +272,7 @@ document.addEventListener('click', (e) => {
   const drop = e.target.closest('[data-fudrop]');
   if (!drop) return;
   const site = Number(drop.dataset.fudrop);
-  const name = drop.dataset.funame || 'this practice';
+  const name = drop.dataset.funame || `this ${T.office}`;
   // A reason, because "we decided not to bother with this practice" is a fair
   // thing to be asked about in six months, and the server refuses a dismissal
   // without one anyway.
@@ -297,7 +297,7 @@ document.addEventListener('click', (e) => {
 function followupsBlock(f) {
   if (!f.total) {
     return `<div class="needs is-clear"><p>✓ Nothing outstanding — every call back,
-      booked visit, revisit and referral has a date that has not passed.
+      booked visit, revisit and ${T.referral} has a date that has not passed.
       ${assignedLink(f)}</p></div>`;
   }
   const mine = can('plan:write');
@@ -346,7 +346,7 @@ function followupsBlock(f) {
     ${rows}
     <p class="footnote" style="margin:10px 0 0">${
   f.total > FOLLOWUP_ROWS ? `${f.total - FOLLOWUP_ROWS} more. ` : ''}Call backs we promised,
-      visits a practice booked, revisit dates a rep set, referrals to chase, addresses to
+      visits ${T.a_office} booked, revisit dates a rep set, ${T.referrals} to chase, addresses to
       fix and anything that has stopped moving. An item leaves on its own once the
       call is logged or the visit happens, and leaves this list as soon as it is
       handed to somebody. ${assignedLink(f)}</p>
@@ -507,7 +507,7 @@ function todayBlock(d, call) {
     <div class="kpi" style="margin-top:var(--s3)">
       ${tile(d.activity.visits_7, 'Visits, last 7 days', '/review', 'Who did what')}
       ${tile(call.calls_7 || 0, 'Calls, last 7 days', '/calls', 'The phones in detail')}
-      ${tile(d.coverage.leads || 0, 'Practices worth a visit', '/assign', 'Put them on a route')}
+      ${tile(d.coverage.leads || 0, `${T.Offices} worth a visit`, '/assign', 'Put them on a route')}
       ${tile(d.activity.at_address_pct == null ? '—' : `${d.activity.at_address_pct}%`,
     'Check-ins at the address', '/map', 'Where they went')}
     </div>`;
@@ -548,7 +548,7 @@ function weekBlock(w) {
     ? 'nobody went, and nothing was said' : 'every stop was answered for',
   '/review', 'Whose days', undone > 0)}
       ${tile(Number(w.calls || 0), 'Calls logged', '', '/calls', 'The phones')}
-      ${tile(refs, 'Referrals', refs
+      ${tile(refs, `${T.Referrals}`, refs
     ? `${linked} with a visit or call behind ${linked === 1 ? 'it' : 'them'}`
     : 'none yet', '/review', 'What led to them')}
     </div>`;
@@ -663,7 +663,7 @@ function phonesBlock(o, cov) {
   return `<h2 class="sec secgap">What the calls led to</h2>
     <div class="alist och">
       ${row('Visits booked', o.appointments || 0, '/calendar',
-    'a practice gave us a time')}
+    `${T.a_office} gave us a time`)}
       ${row('Worth a visit', o.worth_a_visit || 0, '/assign',
     'a rep would be welcome')}
       ${row('Call backs promised', o.callbacks || 0, '/dashboard',
@@ -682,7 +682,7 @@ function phonesBlock(o, cov) {
     </div>
     <p class="footnote" style="margin:10px 0 0">${o.unanswered || 0} of
       ${plural(calls, 'call')} rang out or went to voicemail ·
-      ${cov.confirmed || 0} practices confirmed by phone in all.</p>`;
+      ${cov.confirmed || 0} ${T.offices} confirmed by phone in all.</p>`;
 }
 
 (async function init() {
@@ -733,15 +733,15 @@ function stagesBlock(st) {
       <span class="tel">${esc(line(r))}</span></div>`).join('')}</div>
     ${rows.length > 8 ? `<p class="footnote">and ${rows.length - 8} more</p>` : ''}` : '');
 
-  return `<h2 class="sec secgap">Where the practices stand</h2>
+  return `<h2 class="sec secgap">Where the ${T.offices} stand</h2>
     <div class="kpi six" style="margin-top:var(--s3)">${tiles}</div>
     <p class="footnote">${st.moved_up.length
-    ? `${plural(st.moved_up.length, 'practice')} moved up in the last ${
+    ? `${countOf(st.moved_up.length, 'office')} moved up in the last ${
       plural(st.days, 'day')}.`
     : `Nothing moved up in the last ${plural(st.days, 'day')}.`}${
-  held ? ` ${plural(held, 'practice')} parked — they keep the stage they reached.` : ''}</p>
+  held ? ` ${countOf(held, 'office')} parked — they keep the stage they reached.` : ''}</p>
     ${flagRow('Stalled', st.stalled, (r) => (r.stall.why === 'visits'
     ? `${r.stall.visits} visits, no further on`
     : `${r.stall.days}d at this stage`))}
-    ${flagRow('Lapsed', st.lapsed, (r) => `${r.lapse.days}d since a referral`)}`;
+    ${flagRow('Lapsed', st.lapsed, (r) => `${r.lapse.days}d since ${T.a_referral}`)}`;
 }

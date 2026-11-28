@@ -21,15 +21,15 @@
       "rule_key": "visit_a_tier",
       "points": 5,
       "daily_cap": 8,
-      "label": "Tier A practice",
-      "note": "On top of the verified visit, when the practice is tier A."
+      "label": "Tier A office",
+      "note": "On top of the verified visit, when the office is tier A."
     },
     {
       "rule_key": "decision_maker_met",
       "points": 10,
       "daily_cap": null,
       "label": "Decision-maker met",
-      "note": "The write-up or a saved contact names the referral coordinator or another decision-maker. Once per practice per 30 days."
+      "note": "The write-up or a saved contact names a decision-maker. Once per office per 30 days."
     },
     {
       "rule_key": "contact_profile",
@@ -50,7 +50,7 @@
       "points": 25,
       "daily_cap": null,
       "label": "Visit booked",
-      "note": "An appointment booked at a practice."
+      "note": "An appointment booked at an office."
     },
     {
       "rule_key": "referral_received",
@@ -70,15 +70,15 @@
       "rule_key": "first_referral_site",
       "points": 100,
       "daily_cap": null,
-      "label": "First from this practice",
-      "note": "A credited referral is the first that practice has ever sent."
+      "label": "First from this office",
+      "note": "A credited referral is the first that office has ever sent."
     },
     {
       "rule_key": "site_reactivated",
       "points": 75,
       "daily_cap": null,
-      "label": "Practice woken up",
-      "note": "A credited referral from a practice that had referred before but nothing in the previous 90 days."
+      "label": "Office woken up",
+      "note": "A credited referral from an office that had referred before but nothing in the previous 90 days."
     },
     {
       "rule_key": "caller_confirmed_visit",
