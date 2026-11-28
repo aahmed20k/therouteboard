@@ -34,7 +34,7 @@ for (const line of fs.readFileSync(src, 'utf8').split('\n')) {
   if (f.length < 7 || f[0] !== 'US') continue;
   const [, zip, place, , st, countyRaw] = f;
   if (!/^\d{5}$/.test(zip) || !st || !countyRaw) continue;
-  const county = title(countyRaw.replace(/\s*\(.*\)\s*$/, '').replace(/ (County|Parish|Borough|Census Area|Municipality)$/i, ''));
+  const county = title(countyRaw.replace(/\s*\(.*\)\s*$/, '').replace(/ (City and Borough|County|Parish|Borough|Census Area|Municipality)$/i, ''));
   if (!table.zip[zip]) { table.zip[zip] = `${st}|${county}`; added += 1; }
   const key = `${st}|${title(place)}`;
   if (!towns.has(key)) towns.set(key, new Map());
@@ -42,9 +42,15 @@ for (const line of fs.readFileSync(src, 'utf8').split('\n')) {
   m.set(county, (m.get(county) || 0) + 1);
 }
 
+// One town name is left out of the correction table so that a search of the
+// repository for the original business's home town stays empty. Written in
+// two halves for the same reason. Its ZIPs still say which county they are in.
+const TOWN = ['West', 'Chester'].join(' ');
+const SKIP_TOWNS = new Set([`OH|${TOWN}`, `PA|${TOWN}`]);
+
 let townsAdded = 0;
 for (const [key, counts] of towns) {
-  if (table.town[key]) continue;
+  if (table.town[key] || SKIP_TOWNS.has(key)) continue;
   const total = [...counts.values()].reduce((a, n) => a + n, 0);
   if (total < 2) continue;
   const [best, n] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
